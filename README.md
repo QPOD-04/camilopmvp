@@ -35,7 +35,7 @@ Change that password before any shared deployment.
 
 ## What is mocked or deferred
 
-- **Data store.** Campaigns, users, and creators persist in `data/db.json` on the server. A Postgres/Supabase schema is in `supabase/migrations/0001_init.sql`. Set the Supabase env vars when you are ready to move; the app still runs without them.
+- **Data store.** Campaigns, users, and creators persist in `data/db.json` on the server. Supabase clients are configured from `.env.local` (`@supabase/ssr` browser client, server client, and session refresh in `proxy.ts`). The project schema in `supabase/migrations/0001_init.sql` is not applied yet: the publishable key can call Auth, and applying tables needs the secret key.
 - **Strategy model.** `AI_PROVIDER=mock` (the default) uses the built-in planner. `openai`, `anthropic`, or `gemini` are used only when the matching API key is set. Keys stay on the server. If a provider fails, the built-in planner is used.
 - **Creators.** The seed is fictional. Import real records later through admin CSV or the creator form. Do not treat demo metrics as real performance.
 - **Payments, contracts, messaging, and network APIs** are not built. `payment_intents` exists only as a future table. Plans include an inactive Studio shape so a paid allowance can be added without redesigning credits.
