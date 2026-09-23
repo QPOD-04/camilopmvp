@@ -9,7 +9,8 @@ export async function supabaseReady() {
   const supabase = await createSupabaseServer()
   if (!supabase) return false
   const { error } = await supabase.from("plans").select("id").limit(1)
-  if (!error) {
+  // Anon has no grant on plans. Permission denied means the table exists.
+  if (!error || error.code === "42501") {
     ready = true
     return true
   }
