@@ -1,8 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState } from "react"
+import { useRouter } from "next/navigation"
+import { useActionState, useEffect, useState } from "react"
 import { forgotPasswordAction, resetPasswordAction } from "@/lib/actions/auth"
+import { createSupabaseBrowser } from "@/lib/supabase/browser"
 import { Notice } from "@/components/cadence/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -50,6 +52,53 @@ export function ForgotForm() {
         </Notice>
       ) : null}
       <Button type="submit" disabled={pending} className="h-10">{pending ? "Looking up…" : "Send reset link"}</Button>
+    </form>
+  )
+}
+
+export function SupabaseResetForm() {
+  const router = useRouter()
+  const [error, setError] = useState<string | null>(null)
+  const [ready, setReady] = useState(false)
+  const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowser()
+    if (!supabase) return
+    const code = new URL(window.location.href).searchParams.get("code")
+    void (async () => {
+      if (code) {
+        const exchanged = await supabase.auth.exchangeCodeForSession(code)
+        if (exchanged.error) {
+          setError(exchanged.error.message)
+          return
+        }
+      }
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) setError("Open the reset link from your email, then choose a new password.")
+      else setReady(true)
+    })()
+  }, [])
+
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const password = String(new FormData(event.currentTarget).get("password") ?? "")
+        const supabase = createSupabaseBrowser()
+        if (!supabase) return
+        setPending(true)
+        void supabase.auth.updateUser({ password }).then(({ error: updateError }) => {
+          setPending(false)
+          if (updateError) setError(updateError.message)
+          else router.push("/login?reset=1")
+        })
+      }}
+    >
+      <label className="grid gap-2"><Label>New password</Label><input name="password" type="password" required minLength={8} className="field" disabled={!ready || pending} /></label>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <Button type="submit" disabled={!ready || pending} className="h-10">{pending ? "Saving…" : "Update password"}</Button>
     </form>
   )
 }

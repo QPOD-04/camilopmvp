@@ -1,12 +1,26 @@
 "use server"
 
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { requestPasswordReset, resetPassword } from "@/lib/db/mutations"
+import { supabaseReady } from "@/lib/db/provider"
 import { failure, type ActionState } from "@/lib/actions/shared"
+import { createSupabaseServer } from "@/lib/supabase/server"
 
 export async function forgotPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState & { resetPath?: string }> {
   try {
-    const result = await requestPasswordReset(String(formData.get("email") ?? ""))
+    const email = String(formData.get("email") ?? "")
+    if (await supabaseReady()) {
+      const supabase = await createSupabaseServer()
+      if (!supabase) return failure(new Error("Supabase is not configured."))
+      const origin = (await headers()).get("origin") ?? ""
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: origin ? `${origin}/reset-password` : undefined,
+      })
+      if (error) return failure(error)
+      return { ok: true, message: "If an account exists for that email, a reset link is on its way." }
+    }
+    const result = await requestPasswordReset(email)
     return {
       ok: true,
       message: "Email delivery is not configured in this environment. Use the one-time link below. It expires in one hour.",

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
+import { requestIsSecure, supabaseCookieOptions } from "@/lib/supabase/cookies"
 import { supabasePublicEnv } from "@/lib/supabase/env"
 
 export async function proxy(request: NextRequest) {
@@ -22,6 +23,7 @@ export async function proxy(request: NextRequest) {
 
   try {
     const supabase = createServerClient(env.url, env.key, {
+      cookieOptions: supabaseCookieOptions(requestIsSecure(request.headers)),
       cookies: {
         getAll() {
           return request.cookies.getAll()

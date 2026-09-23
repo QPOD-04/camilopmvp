@@ -1,12 +1,15 @@
 import { createServerClient } from "@supabase/ssr"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
+import { requestIsSecure, supabaseCookieOptions } from "@/lib/supabase/cookies"
 import { supabasePublicEnv } from "@/lib/supabase/env"
 
 export async function createSupabaseServer() {
   const env = supabasePublicEnv()
   if (!env) return null
+  const headerStore = await headers()
   const cookieStore = await cookies()
   return createServerClient(env.url, env.key, {
+    cookieOptions: supabaseCookieOptions(requestIsSecure(headerStore)),
     cookies: {
       getAll() {
         return cookieStore.getAll()

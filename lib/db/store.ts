@@ -5,6 +5,8 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD, FREE_MONTHLY_CREDITS } from "@/lib/domain/
 import type { CreditAccount, Database, Plan, User } from "@/lib/domain/types"
 import { buildSeedCreators } from "@/lib/creators/seed-data"
 import { initialCycle, rollCycle } from "@/lib/credits/logic"
+import { supabaseReady } from "@/lib/db/provider"
+import { loadRemote, saveRemote } from "@/lib/db/remote"
 
 const DATA_DIR = path.join(process.cwd(), "data")
 const DB_PATH = path.join(DATA_DIR, "db.json")
@@ -158,7 +160,7 @@ function writeToDisk(db: Database) {
   fs.renameSync(temporary, DB_PATH)
 }
 
-function load() {
+function loadLocal() {
   const db = readFromDisk()
   const seeded = seed(db)
   const creditsChanged = syncCredits(db)
@@ -166,12 +168,29 @@ function load() {
   return db
 }
 
+async function readDatabase() {
+  if (await supabaseReady()) {
+    const db = await loadRemote()
+    const before = structuredClone(db)
+    if (syncCredits(db)) await saveRemote(before, db)
+    return db
+  }
+  return loadLocal()
+}
+
 let chain: Promise<unknown> = Promise.resolve()
 
 export function updateDb<T>(fn: (db: Database) => T): Promise<T> {
-  const run = chain.then(() => {
-    const db = load()
-    const result = fn(db)
+  const run = chain.then(async () => {
+    if (await supabaseReady()) {
+      const db = await readDatabase()
+      const before = structuredClone(db)
+      const result = await fn(db)
+      await saveRemote(before, db)
+      return result
+    }
+    const db = loadLocal()
+    const result = await fn(db)
     writeToDisk(db)
     return result
   })
@@ -183,7 +202,7 @@ export function updateDb<T>(fn: (db: Database) => T): Promise<T> {
 }
 
 export function viewDb<T>(fn: (db: Database) => T): Promise<T> {
-  const run = chain.then(() => fn(load()))
+  const run = chain.then(async () => fn(await readDatabase()))
   chain = run.then(
     () => undefined,
     () => undefined
