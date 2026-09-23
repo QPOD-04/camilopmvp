@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation"
 import { useState } from "react"
-import { signOutAction } from "@/lib/actions/auth"
 import { CREDITS_PER_CREATOR } from "@/lib/domain/constants"
 import type { User } from "@/lib/domain/types"
 import { daysUntil } from "@/lib/format"
@@ -63,7 +62,7 @@ export function AppShell({
               </a>
             )
           })}
-          <form action={signOutAction} className="pt-2">
+          <form action="/api/auth/logout" method="post" className="pt-2">
             <Button type="submit" variant="ghost" className="w-full justify-start">
               Log out
             </Button>

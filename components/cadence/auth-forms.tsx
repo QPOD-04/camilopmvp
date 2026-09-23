@@ -2,37 +2,35 @@
 
 import Link from "next/link"
 import { useActionState } from "react"
-import { forgotPasswordAction, resetPasswordAction, signInAction, signUpAction } from "@/lib/actions/auth"
+import { forgotPasswordAction, resetPasswordAction } from "@/lib/actions/auth"
 import { Notice } from "@/components/cadence/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 
-export function SignInForm({ next, reset }: { next?: string; reset?: boolean }) {
-  const [state, action, pending] = useActionState(signInAction, null)
+export function SignInForm({ next, reset, error }: { next?: string; reset?: boolean; error?: string }) {
   return (
-    <form action={action} className="grid gap-4">
+    <form action="/api/auth/login" method="post" className="grid gap-4">
       {reset ? <Notice tone="success">Password updated. Log in with the new one.</Notice> : null}
       <input type="hidden" name="next" value={next ?? ""} />
       <label className="grid gap-2"><Label>Email</Label><input name="email" type="email" required className="field" /></label>
       <label className="grid gap-2"><Label>Password</Label><input name="password" type="password" required className="field" /></label>
-      {state && !state.ok ? <Notice tone="error">{state.error}</Notice> : null}
-      <Button type="submit" disabled={pending} className="h-10">{pending ? "Checking…" : "Log in"}</Button>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <Button type="submit" className="h-10">Log in</Button>
       <p className="text-sm text-muted-foreground">No account? <Link className="underline" href="/signup">Create one</Link> · <Link className="underline" href="/forgot-password">Reset password</Link></p>
       <p className="rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">Local demo admin: admin@cadence.test · Cadence-Admin-2026</p>
     </form>
   )
 }
 
-export function SignUpForm() {
-  const [state, action, pending] = useActionState(signUpAction, null)
+export function SignUpForm({ error }: { error?: string }) {
   return (
-    <form action={action} className="grid gap-4">
+    <form action="/api/auth/signup" method="post" className="grid gap-4">
       <label className="grid gap-2"><Label>Your name</Label><input name="name" required className="field" /></label>
       <label className="grid gap-2"><Label>Work email</Label><input name="email" type="email" required className="field" /></label>
       <label className="grid gap-2"><Label>Company</Label><input name="company" required className="field" /></label>
       <label className="grid gap-2"><Label>Password</Label><input name="password" type="password" required minLength={8} className="field" /></label>
-      {state && !state.ok ? <Notice tone="error">{state.error}</Notice> : null}
-      <Button type="submit" disabled={pending} className="h-10">{pending ? "Creating…" : "Create account"}</Button>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <Button type="submit" className="h-10">Create account</Button>
       <p className="text-sm text-muted-foreground">Already have an account? <Link className="underline" href="/login">Log in</Link></p>
     </form>
   )

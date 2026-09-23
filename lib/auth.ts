@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { destroySession, userFromToken } from "@/lib/db/mutations"
+import { NextResponse } from "next/server"
+import { userFromToken } from "@/lib/db/mutations"
 
 const COOKIE = "cadence_session"
 
@@ -9,22 +10,39 @@ export function safeNextPath(value: string | null | undefined) {
   return value
 }
 
-export async function setSessionCookie(token: string) {
-  const jar = await cookies()
-  jar.set(COOKIE, token, {
+type HeaderSource = { get(name: string): string | null }
+
+// The preview serves this app inside a cross-site HTTPS iframe. Chrome drops a
+// SameSite=Lax cookie set there, so the following navigation has no session.
+// Partitioned Secure cookies are kept for that frame. Direct HTTP stays Lax.
+export function sessionCookieOptions(headerStore: HeaderSource) {
+  const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim()
+  const origin = headerStore.get("origin") ?? ""
+  const referer = headerStore.get("referer") ?? ""
+  const secure = proto === "https" || origin.startsWith("https://") || referer.startsWith("https://")
+  if (!secure) {
+    return { httpOnly: true, sameSite: "lax" as const, secure: false, path: "/", maxAge: 60 * 60 * 24 * 14 }
+  }
+  return {
     httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    sameSite: "none" as const,
+    secure: true,
+    partitioned: true,
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
-  })
+  }
 }
 
-export async function clearSessionCookie() {
-  const jar = await cookies()
-  const token = jar.get(COOKIE)?.value
-  await destroySession(token)
-  jar.delete(COOKIE)
+export function redirectWithSession(request: Request, path: string, token: string) {
+  const response = new NextResponse(null, { status: 303, headers: { Location: path } })
+  response.cookies.set(COOKIE, token, sessionCookieOptions(request.headers))
+  return response
+}
+
+export function redirectClearingSession(request: Request, path: string) {
+  const response = new NextResponse(null, { status: 303, headers: { Location: path } })
+  response.cookies.set(COOKIE, "", { ...sessionCookieOptions(request.headers), maxAge: 0 })
+  return response
 }
 
 export async function getCurrentUser() {
