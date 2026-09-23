@@ -10,6 +10,10 @@ export function requestIsSecure(headerStore: HeaderSource) {
 }
 
 export function supabaseCookieOptions(secure: boolean): CookieOptions {
-  if (!secure) return { path: "/", sameSite: "lax", secure: false }
+  void secure
+  // The preview embeds this app in a cross-site iframe. Chrome drops a
+  // SameSite=Lax cookie there, so the login redirect returns to /login.
+  // Partitioned Secure cookies are kept for that frame, including on
+  // http://127.0.0.1, which Chrome treats as a secure context.
   return { path: "/", sameSite: "none", secure: true, partitioned: true }
 }
