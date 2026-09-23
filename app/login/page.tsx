@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation"
+import { getCurrentUser, safeNextPath } from "@/lib/auth"
 import { Logo } from "@/components/cadence/logo"
 import { SignInForm } from "@/components/cadence/auth-forms"
 
@@ -5,6 +7,10 @@ export const metadata = { title: "Log in" }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; reset?: string }> }) {
   const query = await searchParams
+  const user = await getCurrentUser()
+  if (user) {
+    redirect(safeNextPath(query.next) || (user.onboardingComplete ? "/dashboard" : "/onboarding"))
+  }
   return (
     <main className="mx-auto grid min-h-screen max-w-md content-center px-5 py-16">
       <Logo />

@@ -1,24 +1,13 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
-const PROTECTED = [/^\/dashboard/, /^\/onboarding/, /^\/campaigns/, /^\/creators/, /^\/credits/, /^\/settings/, /^\/admin/]
-
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
-  const loggedIn = Boolean(request.cookies.get("cadence_session")?.value)
-  if (PROTECTED.some((pattern) => pattern.test(pathname)) && !loggedIn) {
-    const url = request.nextUrl.clone()
-    url.pathname = "/login"
-    url.searchParams.set("next", pathname)
-    return NextResponse.redirect(url)
-  }
-  if (loggedIn && (pathname === "/login" || pathname === "/signup")) {
-    const url = request.nextUrl.clone()
-    url.pathname = "/dashboard"
-    url.search = ""
-    return NextResponse.redirect(url)
-  }
-  return NextResponse.next()
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set("x-pathname", request.nextUrl.pathname)
+  const response = NextResponse.next({ request: { headers: requestHeaders } })
+  response.headers.set("Cache-Control", "private, no-store")
+  response.headers.set("Vary", "Cookie")
+  return response
 }
 
 export const config = {

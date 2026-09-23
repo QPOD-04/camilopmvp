@@ -1,9 +1,13 @@
+import { redirect } from "next/navigation"
+import { getCurrentUser } from "@/lib/auth"
 import { Logo } from "@/components/cadence/logo"
 import { SignUpForm } from "@/components/cadence/auth-forms"
 
 export const metadata = { title: "Create account" }
 
-export default function SignupPage() {
+export default async function SignupPage() {
+  const user = await getCurrentUser()
+  if (user) redirect(user.onboardingComplete ? "/dashboard" : "/onboarding")
   return (
     <main className="mx-auto grid min-h-screen max-w-md content-center px-5 py-16">
       <Logo />

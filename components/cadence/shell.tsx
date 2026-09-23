@@ -57,6 +57,7 @@ export function AppShell({
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={false}
                 onClick={() => setOpen(false)}
                 className={`block rounded-xl px-3 py-2 text-sm ${active ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
               >
@@ -78,7 +79,7 @@ export function AppShell({
             <span className="px-1.5">·</span>
             {user.name}
           </p>
-          <Link href="/credits" className="rounded-full border border-border bg-card px-3 py-1.5 text-sm">
+          <Link href="/credits" prefetch={false} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm">
             <span className="font-medium">{balance} credits</span>
             <span className="text-muted-foreground"> · {creatorsLeft} creators · resets in {daysUntil(cycleEnd)}d</span>
           </Link>
