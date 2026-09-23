@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { requireUser } from "@/lib/auth"
 import { goalLabel } from "@/lib/domain/constants"
 import { dashboardData } from "@/lib/db/queries"
@@ -27,13 +26,13 @@ export default async function DashboardPage() {
           <p className="text-sm text-muted-foreground">Good to see you, {user.name.split(" ")[0]}</p>
           <h1 className="text-4xl md:text-5xl">Campaigns</h1>
         </div>
-        <Button className="h-10 px-4" render={<Link href={data.brand ? "/campaigns/new" : "/onboarding"} />}>
+        <Button nativeButton={false} className="h-10 px-4" render={<a href={data.brand ? "/campaigns/new" : "/onboarding"} />}>
           Create campaign
         </Button>
       </div>
       {!data.brand ? (
         <Notice tone="warning" title="Brand profile still open">
-          Add the product before the first campaign. <Link className="underline" href="/onboarding">Finish onboarding</Link>
+          Add the product before the first campaign. <a className="underline" href="/onboarding">Finish onboarding</a>
         </Notice>
       ) : null}
       <section className="grid gap-3 sm:grid-cols-3">
@@ -57,7 +56,7 @@ export default async function DashboardPage() {
         <EmptyState
           title="No campaigns yet"
           body="Start with the product, the goal, and the budget. Cadence writes the influencer plan before you look at a single creator."
-          action={<Button className="h-10" render={<Link href={data.brand ? "/campaigns/new" : "/onboarding"} />}>Create campaign</Button>}
+          action={<Button nativeButton={false} className="h-10" render={<a href={data.brand ? "/campaigns/new" : "/onboarding"} />}>Create campaign</Button>}
         />
       ) : (
         <div className="grid gap-8 lg:grid-cols-2">
@@ -65,26 +64,26 @@ export default async function DashboardPage() {
             <h2 className="text-2xl">In motion</h2>
             {active.length === 0 ? <p className="text-sm text-muted-foreground">Nothing is live yet. Drafts are on the right.</p> : null}
             {active.map((campaign) => (
-              <Link key={campaign.id} href={`/campaigns/${campaign.id}`} className="rounded-2xl border border-border bg-card p-4 hover:bg-muted">
+              <a key={campaign.id} href={`/campaigns/${campaign.id}`} className="rounded-2xl border border-border bg-card p-4 hover:bg-muted">
                 <p className="text-xs text-muted-foreground">{STATUS[campaign.status]}</p>
                 <p className="mt-1 text-lg">{campaign.name}</p>
                 <p className="text-sm text-muted-foreground">{goalLabel(campaign.primaryGoal)} · {formatMoney(campaign.budget, campaign.currency)}</p>
-              </Link>
+              </a>
             ))}
           </section>
           <section className="grid gap-3">
             <h2 className="text-2xl">Drafts and plans</h2>
             {drafts.length === 0 ? <p className="text-sm text-muted-foreground">No drafts.</p> : null}
             {drafts.map((campaign) => (
-              <Link key={campaign.id} href={campaign.strategy ? `/campaigns/${campaign.id}/strategy` : `/campaigns/${campaign.id}/setup`} className="rounded-2xl border border-border bg-card p-4 hover:bg-muted">
+              <a key={campaign.id} href={campaign.strategy ? `/campaigns/${campaign.id}/strategy` : `/campaigns/${campaign.id}/setup`} className="rounded-2xl border border-border bg-card p-4 hover:bg-muted">
                 <p className="text-xs text-muted-foreground">{STATUS[campaign.status]} · updated {formatDate(campaign.updatedAt)}</p>
                 <p className="mt-1 text-lg">{campaign.name}</p>
-              </Link>
+              </a>
             ))}
             {data.campaigns.filter((campaign) => campaign.strategy).slice(0, 3).map((campaign) => (
-              <Link key={`${campaign.id}-strategy`} href={`/campaigns/${campaign.id}/strategy`} className="text-sm underline">
+              <a key={`${campaign.id}-strategy`} href={`/campaigns/${campaign.id}/strategy`} className="text-sm underline">
                 Strategy: {campaign.name}
-              </Link>
+              </a>
             ))}
           </section>
         </div>

@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { adminRequests } from "@/lib/db/queries"
 import { formatDate, formatMoney } from "@/lib/format"
 import { NoteForm, RequestStatusForm } from "@/components/cadence/admin-tools"
@@ -17,7 +16,7 @@ export default async function RequestsPage() {
             <div>
               <p className="text-lg">{row.request.name} · {row.request.email}</p>
               <p className="text-sm text-muted-foreground">
-                {row.campaign ? <Link className="underline" href={`/admin/campaigns/${row.campaign.id}`}>{row.campaign.name}</Link> : "Campaign removed"}
+                {row.campaign ? <a className="underline" href={`/admin/campaigns/${row.campaign.id}`}>{row.campaign.name}</a> : "Campaign removed"}
                 {" · "}{formatMoney(row.request.budget, row.request.currency)} · {row.request.creatorCount} creators · deadline {row.request.deadline}
               </p>
               <p className="mt-2 text-sm">{row.request.requirements || "No extra requirements."}</p>

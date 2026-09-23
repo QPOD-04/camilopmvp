@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { adminCampaigns } from "@/lib/db/queries"
 import { formatMoney } from "@/lib/format"
 
@@ -23,7 +22,7 @@ export default async function AdminCampaignsPage() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.campaign.id} className="border-b border-border">
-                <td className="p-3"><Link className="underline" href={`/admin/campaigns/${row.campaign.id}`}>{row.campaign.name}</Link></td>
+                <td className="p-3"><a className="underline" href={`/admin/campaigns/${row.campaign.id}`}>{row.campaign.name}</a></td>
                 <td className="p-3">{row.user?.name}<br /><span className="text-muted-foreground">{row.user?.email}</span></td>
                 <td className="p-3">{row.campaign.status.replaceAll("_", " ")}</td>
                 <td className="p-3">{row.campaign.budget ? formatMoney(row.campaign.budget, row.campaign.currency) : "—"}</td>

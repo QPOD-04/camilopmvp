@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { adminCreators } from "@/lib/db/queries"
 import { formatFollowers } from "@/lib/format"
 import { Button } from "@/components/ui/button"
@@ -12,8 +11,8 @@ export default async function AdminCreatorsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-4xl">Creators</h1>
         <div className="flex gap-2">
-          <Button variant="outline" className="h-10" render={<Link href="/admin/creators/import" />}>Import CSV</Button>
-          <Button className="h-10" render={<Link href="/admin/creators/new" />}>Add creator</Button>
+          <Button nativeButton={false} variant="outline" className="h-10" render={<a href="/admin/creators/import" />}>Import CSV</Button>
+          <Button nativeButton={false} className="h-10" render={<a href="/admin/creators/new" />}>Add creator</Button>
         </div>
       </div>
       <div className="overflow-x-auto rounded-2xl border border-border bg-card">
@@ -24,7 +23,7 @@ export default async function AdminCreatorsPage() {
           <tbody>
             {creators.map((creator) => (
               <tr key={creator.id} className="border-b border-border">
-                <td className="p-3"><Link className="underline" href={`/admin/creators/${creator.id}`}>{creator.name}</Link>{creator.isDemo ? <span className="ml-2 text-xs text-muted-foreground">Demo</span> : null}</td>
+                <td className="p-3"><a className="underline" href={`/admin/creators/${creator.id}`}>{creator.name}</a>{creator.isDemo ? <span className="ml-2 text-xs text-muted-foreground">Demo</span> : null}</td>
                 <td className="p-3">{creator.niche}</td>
                 <td className="p-3">{creator.country}</td>
                 <td className="p-3">{formatFollowers(creator.metrics.followers)}</td>

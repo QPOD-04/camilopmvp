@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/auth"
 import { creditSummary, creatorProfile } from "@/lib/db/queries"
@@ -76,7 +75,7 @@ export default async function CreatorPage({
         relationship={campaign?.link?.relationship ?? null}
         balance={credits.account?.balance ?? 0}
       />
-      <Link href={query.campaign ? `/campaigns/${query.campaign}/creators` : "/creators"} className="text-sm underline">Back to creators</Link>
+      <a href={query.campaign ? `/campaigns/${query.campaign}/creators` : "/creators"} className="text-sm underline">Back to creators</a>
     </div>
   )
 }

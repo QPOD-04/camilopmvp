@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { requireUser } from "@/lib/auth"
 import { goalLabel } from "@/lib/domain/constants"
 import { dashboardData } from "@/lib/db/queries"
@@ -16,7 +15,7 @@ export default async function CampaignsPage() {
       <EmptyState
         title="No campaigns yet"
         body="A campaign is a brief: product, goal, audience, market, and budget. The strategy comes after that."
-        action={<Button className="h-10" render={<Link href={data.brand ? "/campaigns/new" : "/onboarding"} />}>Create campaign</Button>}
+        action={<Button nativeButton={false} className="h-10" render={<a href={data.brand ? "/campaigns/new" : "/onboarding"} />}>Create campaign</Button>}
       />
     )
   }
@@ -24,18 +23,18 @@ export default async function CampaignsPage() {
     <div className="grid gap-6">
       <div className="flex items-end justify-between gap-3">
         <h1 className="text-4xl">All campaigns</h1>
-        <Button className="h-10" render={<Link href="/campaigns/new" />}>Create campaign</Button>
+        <Button nativeButton={false} className="h-10" render={<a href="/campaigns/new" />}>Create campaign</Button>
       </div>
       <div className="grid gap-3">
         {data.campaigns.map((campaign) => (
-          <Link key={campaign.id} href={campaign.strategy ? `/campaigns/${campaign.id}` : `/campaigns/${campaign.id}/setup`} className="rounded-2xl border border-border bg-card p-4">
+          <a key={campaign.id} href={campaign.strategy ? `/campaigns/${campaign.id}` : `/campaigns/${campaign.id}/setup`} className="rounded-2xl border border-border bg-card p-4">
             <p className="text-xs text-muted-foreground">{campaign.status.replaceAll("_", " ")}</p>
             <p className="mt-1 text-xl">{campaign.name}</p>
             <p className="text-sm text-muted-foreground">
               {campaign.primaryGoal ? goalLabel(campaign.primaryGoal) : "Goal not set"}
               {campaign.budget ? ` · ${formatMoney(campaign.budget, campaign.currency)}` : ""}
             </p>
-          </Link>
+          </a>
         ))}
       </div>
     </div>

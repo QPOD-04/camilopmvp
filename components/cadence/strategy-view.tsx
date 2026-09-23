@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { generateStrategyAction, saveCampaignAction } from "@/lib/actions/campaigns"
 import { AGE_RANGES, COUNTRIES, GOALS } from "@/lib/domain/constants"
@@ -30,7 +29,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
     return (
       <Notice tone="warning" title="No strategy yet">
         Finish the brief and generate a plan.
-        <Link href={`/campaigns/${campaign.id}/setup`} className="mt-3 block underline">Return to the brief</Link>
+        <a href={`/campaigns/${campaign.id}/setup`} className="mt-3 block underline">Return to the brief</a>
       </Notice>
     )
   }
@@ -46,7 +45,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="h-10" onClick={() => setOpen((value) => !value)}>Change strategy</Button>
-          <Button className="h-10" render={<Link href={`/campaigns/${campaign.id}/creators`} />}>See creators</Button>
+          <Button nativeButton={false} className="h-10" render={<a href={`/campaigns/${campaign.id}/creators`} />}>See creators</Button>
         </div>
       </div>
 

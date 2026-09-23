@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { activateAction, shortlistAction, toggleSaveAction } from "@/lib/actions/campaigns"
@@ -219,7 +218,7 @@ export function CreatorBrowser({
               <p className="text-sm">{row.creator.niche} · {row.creator.subNiches.slice(0, 2).join(", ")} · {row.creator.metrics.audienceGender.female}% women · {row.creator.metrics.audienceAge}</p>
               {row.fit ? <p className="text-sm leading-6">{row.fit.reason}</p> : null}
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" className="h-9" render={<Link href={campaign ? `/creators/${row.creator.id}?campaign=${campaign.id}` : `/creators/${row.creator.id}`} />}>View profile</Button>
+                <Button nativeButton={false} variant="outline" className="h-9" render={<a href={campaign ? `/creators/${row.creator.id}?campaign=${campaign.id}` : `/creators/${row.creator.id}`} />}>View profile</Button>
                 <Button variant="outline" className="h-9" disabled={pending} onClick={() => run(() => toggleSaveAction(row.creator.id, !row.saved))}>{row.saved ? "Saved" : "Save"}</Button>
                 {campaign ? (
                   <Button

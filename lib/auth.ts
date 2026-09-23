@@ -10,13 +10,11 @@ export function safeNextPath(value: string | null | undefined) {
 }
 
 export async function setSessionCookie(token: string) {
-  const headerStore = await headers()
-  const forwarded = headerStore.get("x-forwarded-proto")
   const jar = await cookies()
   jar.set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: forwarded === "https" || process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
   })

@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { managedRequestAction, modeAction, workflowAction } from "@/lib/actions/campaigns"
@@ -44,7 +43,7 @@ export function Workspace({
           <p className="text-sm text-muted-foreground">{goalLabel(campaign.primaryGoal)} · {formatMoney(campaign.budget, campaign.currency)}</p>
           <h1 className="text-4xl">{campaign.name}</h1>
         </div>
-        <Button variant="outline" className="h-10" render={<Link href={`/campaigns/${campaign.id}/strategy`} />}>Strategy</Button>
+        <Button nativeButton={false} variant="outline" className="h-10" render={<a href={`/campaigns/${campaign.id}/strategy`} />}>Strategy</Button>
       </div>
 
       <section className="grid gap-3 md:grid-cols-3">
@@ -75,7 +74,7 @@ export function Workspace({
       {activated.length === 0 ? (
         <Notice title="No creators activated yet">
           Shortlist creators, then confirm the credit spend. The workspace tracks them after that.
-          <Link className="mt-2 block underline" href={`/campaigns/${campaign.id}/creators`}>Go to creators</Link>
+          <a className="mt-2 block underline" href={`/campaigns/${campaign.id}/creators`}>Go to creators</a>
         </Notice>
       ) : null}
 

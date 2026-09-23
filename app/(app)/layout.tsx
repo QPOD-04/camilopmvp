@@ -2,6 +2,8 @@ import { requireUser } from "@/lib/auth"
 import { creditSummary } from "@/lib/db/queries"
 import { AppShell } from "@/components/cadence/shell"
 
+export const dynamic = "force-dynamic"
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser()
   const credits = await creditSummary(user.id)
