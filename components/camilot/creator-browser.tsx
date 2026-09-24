@@ -29,6 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Tooltip } from "@/components/ui/tooltip"
 
 export interface BrowserRow {
   creator: CreatorView
@@ -67,9 +68,11 @@ function FitDial({ score }: { score: number }) {
         </svg>
         <span className="metric relative text-sm">{score}</span>
       </span>
-      <span className="text-[0.625rem] leading-3 font-medium tracking-[0.04em] text-subtle uppercase">
-        {tone.label}
-      </span>
+      <Tooltip label="Camilot's fit score weighs audience overlap, niche match and content style against this brief.">
+        <span className="text-[0.625rem] leading-3 font-medium tracking-[0.04em] text-subtle uppercase">
+          {tone.label}
+        </span>
+      </Tooltip>
     </div>
   )
 }

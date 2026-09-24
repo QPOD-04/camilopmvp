@@ -334,6 +334,7 @@ export function Workspace({
                       {WORKFLOW_STATUSES.map((status, index) => (
                         <span
                           key={status.id}
+                          title={status.label}
                           className={cn(
                             "h-1 flex-1 rounded-full transition-colors duration-300",
                             index < stage && "bg-primary/30",
