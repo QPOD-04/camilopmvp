@@ -6,6 +6,8 @@ import { CREDITS_PER_CREATOR } from "@/lib/domain/constants"
 import type { User } from "@/lib/domain/types"
 import { daysUntil } from "@/lib/format"
 import { Logo } from "@/components/cadence/logo"
+import { createSupabaseBrowser } from "@/lib/supabase/browser"
+import { Button } from "@/components/ui/button"
 
 type SessionUser = Omit<User, "passwordHash">
 
@@ -61,6 +63,21 @@ export function AppShell({
               </a>
             )
           })}
+          <div className="pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => {
+                const supabase = createSupabaseBrowser()
+                void (supabase ? supabase.auth.signOut() : Promise.resolve()).then(() => {
+                  window.location.assign("/login")
+                })
+              }}
+            >
+              Log out
+            </Button>
+          </div>
         </nav>
       </aside>
       <div className="min-w-0">

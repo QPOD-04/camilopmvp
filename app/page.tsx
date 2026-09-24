@@ -33,7 +33,7 @@ export default function HomePage() {
               Cadence writes the influencer strategy, recommends creators who fit it, and plans a first video within 7 days of shortlist approval.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/dashboard" className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Start a campaign</Link>
+              <Link href="/signup" className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Start a campaign</Link>
               <Link href="/#strategy" className="rounded-full border border-border bg-card px-5 py-3 text-sm">See a sample plan</Link>
             </div>
           </div>
@@ -162,7 +162,7 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-5 pb-20">
           <div className="rounded-3xl bg-foreground px-6 py-12 text-background md:px-10">
             <h2 className="max-w-xl text-4xl md:text-5xl">Bring the product. Leave with a plan and a shortlist.</h2>
-            <Link href="/dashboard" className="mt-6 inline-block rounded-full bg-background px-5 py-3 text-sm text-foreground">Open the workspace</Link>
+            <Link href="/signup" className="mt-6 inline-block rounded-full bg-background px-5 py-3 text-sm text-foreground">Create a free account</Link>
           </div>
         </section>
       </main>

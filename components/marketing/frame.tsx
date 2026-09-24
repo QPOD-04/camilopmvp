@@ -8,7 +8,8 @@ export function SiteHeader() {
       <nav className="flex items-center gap-4 text-sm">
         <Link href="/#how" className="hidden sm:inline">How it works</Link>
         <Link href="/#modes" className="hidden sm:inline">Self-serve or managed</Link>
-        <Link href="/dashboard" className="rounded-full bg-primary px-4 py-2 text-primary-foreground">Open the workspace</Link>
+        <Link href="/login">Log in</Link>
+        <Link href="/signup" className="rounded-full bg-primary px-4 py-2 text-primary-foreground">Start a campaign</Link>
       </nav>
     </header>
   )

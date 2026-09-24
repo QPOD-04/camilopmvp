@@ -35,7 +35,7 @@ Change that password before any shared deployment.
 
 ## What is mocked or deferred
 
-- **Identity and data.** When `public.plans` exists in the connected Supabase project, signup, login, and logout use Supabase Auth, and campaigns, brands, credits, and creators are stored in Postgres under row level security. Until that schema exists, the app keeps the local file store and does not remove it. Apply `supabase/migrations/0001_init.sql` and `0002_seed_creators.sql` in the Supabase SQL editor, and turn off email confirmation for the signup test (Authentication → Sign In / Providers → Email). The publishable key cannot run SQL or confirm an email.
+- **Identity and data.** The workspace opens without login or signup. Campaigns, brands, credits, and creators are stored in the local file store.
 - **Strategy model.** `AI_PROVIDER=mock` (the default) uses the built-in planner. `openai`, `anthropic`, or `gemini` are used only when the matching API key is set. Keys stay on the server. If a provider fails, the built-in planner is used.
 - **Creators.** The seed is fictional. Import real records later through admin CSV or the creator form. Do not treat demo metrics as real performance.
 - **Payments, contracts, messaging, and network APIs** are not built. `payment_intents` exists only as a future table. Plans include an inactive Studio shape so a paid allowance can be added without redesigning credits.

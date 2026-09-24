@@ -9,6 +9,41 @@ import { Notice } from "@/components/cadence/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 
+export function GoogleAuthButton({ next }: { next?: string }) {
+  const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
+  return (
+    <div className="grid gap-3">
+      <Button
+        type="button"
+        variant="outline"
+        className="h-10"
+        disabled={pending}
+        onClick={() => {
+          const supabase = createSupabaseBrowser()
+          if (!supabase) {
+            setError("Supabase is not configured.")
+            return
+          }
+          setPending(true)
+          setError("")
+          const redirectTo = `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`
+          void supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } }).then(({ error: oauthError }) => {
+            if (oauthError) {
+              setPending(false)
+              setError(oauthError.message)
+            }
+          })
+        }}
+      >
+        {pending ? "Redirecting to Google…" : "Continue with Google"}
+      </Button>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <p className="text-center text-xs text-muted-foreground">or use email</p>
+    </div>
+  )
+}
+
 export function SignInForm({ next, reset, error }: { next?: string; reset?: boolean; error?: string }) {
   const [formError, setFormError] = useState(error ?? "")
   const [pending, setPending] = useState(false)
@@ -40,6 +75,7 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
       }}
     >
       {reset ? <Notice tone="success">Password updated. Log in with the new one.</Notice> : null}
+      <GoogleAuthButton next={next} />
       <label className="grid gap-2"><Label>Email</Label><input name="email" type="email" required className="field" autoComplete="email" /></label>
       <label className="grid gap-2"><Label>Password</Label><input name="password" type="password" required className="field" autoComplete="current-password" /></label>
       {formError ? <Notice tone="error">{formError}</Notice> : null}
@@ -84,6 +120,7 @@ export function SignUpForm({ error }: { error?: string }) {
         })
       }}
     >
+      <GoogleAuthButton />
       <label className="grid gap-2"><Label>Your name</Label><input name="name" required className="field" /></label>
       <label className="grid gap-2"><Label>Work email</Label><input name="email" type="email" required className="field" /></label>
       <label className="grid gap-2"><Label>Company</Label><input name="company" required className="field" /></label>
