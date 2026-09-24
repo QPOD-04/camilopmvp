@@ -10,10 +10,10 @@ export function requestIsSecure(headerStore: HeaderSource) {
 }
 
 export function supabaseCookieOptions(secure: boolean): CookieOptions {
-  void secure
-  // The preview embeds this app in a cross-site iframe. Chrome drops a
-  // SameSite=Lax cookie there, so the login redirect returns to /login.
-  // Partitioned Secure cookies are kept for that frame, including on
-  // http://127.0.0.1, which Chrome treats as a secure context.
-  return { path: "/", sameSite: "none", secure: true, partitioned: true }
+  // The preview is a cross-site HTTPS frame, and Chrome drops a Lax cookie
+  // there. A Partitioned Secure cookie is kept for that frame. It has to be
+  // set on the login document itself; a cookie set from fetch() is not sent
+  // on the following navigation, which is what bounced /onboarding to /login.
+  if (secure) return { path: "/", sameSite: "none", secure: true, partitioned: true }
+  return { path: "/", sameSite: "lax", secure: false }
 }
