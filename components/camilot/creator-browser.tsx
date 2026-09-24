@@ -175,7 +175,8 @@ export function CreatorBrowser({
               onChange={setScope}
             />
           ) : null}
-          <div className="relative min-w-0 flex-1 sm:max-w-sm">
+          {/* Search takes its own full-width row on phones rather than being squeezed. */}
+          <div className="relative order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1 sm:max-w-sm">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
             <input
               className="field pl-9"
@@ -455,10 +456,10 @@ export function CreatorBrowser({
                 </dl>
 
                 {row.fit ? (
-                  <div className="rounded-lg border border-coral/20 bg-coral-soft px-4 py-3">
+                  <div className="rounded-lg border-l-2 border-coral bg-surface-sunken px-4 py-3">
                     <div className="flex items-center gap-1.5">
                       <SparklesIcon className="size-3.5 text-coral" />
-                      <span className="eyebrow text-coral-ink/70">Why this creator</span>
+                      <span className="eyebrow">Why this creator</span>
                     </div>
                     <p className="mt-1.5 text-[0.8125rem] leading-6">{row.fit.reason}</p>
                     <div className="mt-3 grid grid-cols-3 gap-3">
@@ -467,10 +468,10 @@ export function CreatorBrowser({
                         ["Niche", row.fit.nicheFit],
                         ["Content", row.fit.contentFit],
                       ].map(([label, value]) => (
-                        <div key={String(label)}>
+                        <div key={String(label)} className="min-w-0">
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="text-[0.6875rem] text-coral-ink/80">{label}</span>
-                            <span className="num text-[0.6875rem] font-semibold text-coral-ink">{value}</span>
+                            <span className="truncate text-[0.6875rem] text-muted-foreground">{label}</span>
+                            <span className="num text-[0.6875rem] font-semibold">{value}</span>
                           </div>
                           <Meter className="mt-1 h-1" value={Number(value)} tone="coral" label={String(label)} />
                         </div>

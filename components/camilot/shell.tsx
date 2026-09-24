@@ -116,7 +116,7 @@ function SidebarBody({
           <Meter
             className="mt-2.5"
             value={remainingPercent}
-            tone={balance < CREDITS_PER_CREATOR ? "coral" : "cobalt"}
+            tone={balance < CREDITS_PER_CREATOR ? "coral" : "ink"}
             label="Credits remaining this cycle"
           />
           <span className="mt-2 block text-xs text-muted-foreground">{allowanceHint}</span>
