@@ -54,7 +54,9 @@ Every colour, radius, and shadow in the product resolves to a token declared in 
 - **Type** is Instrument Sans for body, Outfit for headings and metrics (`font-display`), and Geist Mono for eyebrow labels and tabular figures. The `.eyebrow`, `.metric`, and `.num` component classes cover those cases.
 - **Form controls** share the `.field` class so raw `<input>`, `<textarea>`, and `<select>` elements match the `Input`/`Textarea` primitives exactly.
 
-`components/ui` holds the generic primitives (button, input, textarea, select, checkbox, badge, card, dialog, dropdown, table, tabs, tooltip). `components/camilot/bits.tsx` holds the product-level primitives: `PageHeader`, `Section`, `Panel`, `Metric`/`MetricRail`, `DataList`, `ShareBar`, `Meter`, `Disclosure`, `Field`, `Chips`, `SegmentedControl`, `Notice`, `EmptyState`, `Skeleton`, and `Spinner`. Prefer `Section` and `MetricRail` over wrapping each block in its own card.
+`components/ui` holds the generic primitives (button, input, textarea, select, checkbox, badge, card, dialog, dropdown, table, tabs). `components/camilot/bits.tsx` holds the product-level primitives: `PageHeader`, `Section`, `Panel`, `Metric`/`MetricRail`, `DataList`, `ShareBar`, `Meter`, `Disclosure`, `Field`, `Chips`, `SegmentedControl`, `Notice`, `EmptyState`, `Skeleton`, and `Spinner`. Prefer `Section` and `MetricRail` over wrapping each block in its own card.
+
+Two layout rules are easy to regress. Give every `grid` a base column definition (`grid-cols-1` is `minmax(0,1fr)`); without one the implicit track has a min-content floor, so a long unbreakable string such as a creator handle widens the whole page instead of truncating. For the same reason, a grid or flex item that contains truncating text needs `min-w-0`, since `min-width: auto` otherwise holds it at its content width.
 
 ## Checks
 
