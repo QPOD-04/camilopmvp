@@ -416,7 +416,8 @@ export function CreatorBrowser({
               <article
                 key={row.creator.id}
                 className={cn(
-                  "grid gap-4 rounded-xl border bg-card p-5 transition-[border-color,box-shadow] duration-150 hover:shadow-sm",
+                  // min-w-0 lets the card be narrower than its longest handle so truncation applies.
+                  "grid min-w-0 grid-cols-1 gap-4 rounded-xl border bg-card p-5 transition-[border-color,box-shadow] duration-150 hover:shadow-sm",
                   inCompare ? "border-cobalt/50" : "border-border hover:border-border-strong"
                 )}
               >

@@ -33,7 +33,6 @@ import {
   StatusDot,
   type BarTone,
 } from "@/components/camilot/bits"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
 const TONES: BarTone[] = ["ink", "coral", "cobalt", "teal", "amber"]
