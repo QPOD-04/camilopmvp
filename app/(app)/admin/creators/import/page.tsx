@@ -8,7 +8,7 @@ export const metadata = { title: "Import creators" }
 
 export default function ImportPage() {
   return (
-    <div className="mx-auto grid max-w-xl gap-8">
+    <div className="mx-auto grid grid-cols-1 max-w-xl gap-8">
       <PageHeader
         eyebrow="Creator records"
         title="Import creators"

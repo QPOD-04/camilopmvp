@@ -29,7 +29,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Tooltip } from "@/components/ui/tooltip"
 
 export interface BrowserRow {
   creator: CreatorView
@@ -68,11 +67,12 @@ function FitDial({ score }: { score: number }) {
         </svg>
         <span className="metric relative text-sm">{score}</span>
       </span>
-      <Tooltip label="Camilot's fit score weighs audience overlap, niche match and content style against this brief.">
-        <span className="text-[0.625rem] leading-3 font-medium tracking-[0.04em] text-subtle uppercase">
-          {tone.label}
-        </span>
-      </Tooltip>
+      <span
+        title="Camilot's fit score weighs audience overlap, niche match and content style against this brief."
+        className="text-[0.625rem] leading-3 font-medium tracking-[0.04em] text-subtle uppercase"
+      >
+        {tone.label}
+      </span>
     </div>
   )
 }
@@ -133,7 +133,7 @@ export function CreatorBrowser({
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {sourcing ? (
         <Notice tone="warning" title="We're curating your creator shortlist.">
           Your initial creator recommendations will be ready within 12 hours. A specialist is matching
@@ -162,7 +162,7 @@ export function CreatorBrowser({
       {error ? <Notice tone="error">{error}</Notice> : null}
 
       {/* Search and filters ---------------------------------------------- */}
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <div className="flex flex-wrap items-center gap-3">
           {campaign ? (
             <SegmentedControl
@@ -202,8 +202,8 @@ export function CreatorBrowser({
         </div>
 
         {filtersOpen ? (
-          <div className="grid gap-4 rounded-xl border border-border bg-card p-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <select
                 className="field"
                 aria-label="Platform"
@@ -408,7 +408,7 @@ export function CreatorBrowser({
             : "Loosen a filter, or switch to the full database. If the market is thin, sourcing can take over."}
         </Notice>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {filtered.map((row) => {
             const metrics = row.creator.metrics
             const inCompare = compare.includes(row.creator.id)
@@ -446,8 +446,8 @@ export function CreatorBrowser({
                     ["Engagement", formatPercent(metrics.engagementRate)],
                     ["Avg views", formatFollowers(metrics.averageViews)],
                   ].map(([label, value]) => (
-                    <div key={label} className="bg-surface-sunken px-3 py-2.5">
-                      <dt className="eyebrow">{label}</dt>
+                    <div key={label} className="min-w-0 bg-surface-sunken px-2.5 py-2.5 sm:px-3">
+                      <dt className="eyebrow truncate">{label}</dt>
                       <dd className="num mt-1 text-sm font-semibold">{value}</dd>
                     </div>
                   ))}
@@ -565,7 +565,7 @@ export function CreatorBrowser({
               reset.
             </Notice>
           ) : (
-            <ul className="grid gap-0">
+            <ul className="grid grid-cols-1 gap-0">
               {shortlisted.map((row) => (
                 <li
                   key={row.creator.id}

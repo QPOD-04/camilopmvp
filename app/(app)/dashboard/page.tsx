@@ -38,7 +38,7 @@ function CampaignRow({ campaign }: { campaign: Campaign }) {
   return (
     <a
       href={campaignHref(campaign)}
-      className="group grid gap-4 rounded-xl border border-border bg-card p-5 transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-sm"
+      className="group grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-5 transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -126,7 +126,7 @@ export default async function DashboardPage() {
     .slice(0, 6)
 
   return (
-    <div className="grid gap-10">
+    <div className="grid grid-cols-1 gap-10">
       <PageHeader
         eyebrow="Dashboard"
         title={`Good to see you, ${user.name.split(" ")[0]}`}
@@ -213,8 +213,8 @@ export default async function DashboardPage() {
           }
         />
       ) : (
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-12">
-          <div className="grid gap-10">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-12">
+          <div className="grid grid-cols-1 gap-10">
             <Section
               eyebrow="In motion"
               title={`${active.length} active campaign${active.length === 1 ? "" : "s"}`}
@@ -225,7 +225,7 @@ export default async function DashboardPage() {
               }
             >
               {active.length ? (
-                <div className="grid gap-3">
+                <div className="grid grid-cols-1 gap-3">
                   {active.map((campaign) => (
                     <CampaignRow key={campaign.id} campaign={campaign} />
                   ))}
@@ -235,7 +235,7 @@ export default async function DashboardPage() {
 
             {drafts.length ? (
               <Section eyebrow="Drafts and plans" title="Waiting on you">
-                <ul className="grid">
+                <ul className="grid grid-cols-1">
                   {drafts.map((campaign) => (
                     <li key={campaign.id} className="border-b border-border last:border-b-0">
                       <a
@@ -258,10 +258,10 @@ export default async function DashboardPage() {
           </div>
 
           <Section eyebrow="Recent activity" title="What changed">
-            <ol className="grid">
+            <ol className="grid grid-cols-1">
               {activity.map((item, index) => (
                 <li key={`${item.href}-${index}`} className="border-b border-border last:border-b-0">
-                  <a href={item.href} className="grid gap-1 py-3.5">
+                  <a href={item.href} className="grid grid-cols-1 gap-1 py-3.5">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="truncate text-[0.8125rem] font-medium">{item.title}</span>
                       <span className="shrink-0 text-xs text-subtle">{formatDate(item.at)}</span>

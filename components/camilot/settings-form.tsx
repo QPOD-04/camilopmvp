@@ -20,8 +20,8 @@ export function SettingsForm({
 }) {
   const [state, action, pending] = useActionState(updateProfileAction, null)
   return (
-    <form action={action} className="grid gap-6">
-      <div className="grid gap-6 sm:grid-cols-2">
+    <form action={action} className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <Field label="Name">
           <input name="name" defaultValue={name} className="field" />
         </Field>

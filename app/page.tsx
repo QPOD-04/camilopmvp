@@ -79,7 +79,7 @@ export default function HomePage() {
       <SiteHeader />
       <main>
         {/* Hero ---------------------------------------------------------- */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-20 sm:px-8 md:grid-cols-[1.05fr_0.95fr] md:pt-24 md:pb-28">
+        <section className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 px-5 pt-14 pb-20 sm:px-8 md:grid-cols-[1.05fr_0.95fr] md:pt-24 md:pb-28">
           <div>
             <Eyebrow className="text-coral-ink">{APP_POSITIONING}</Eyebrow>
             <h1 className="mt-5 max-w-xl text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-[4.25rem]">
@@ -138,7 +138,7 @@ export default function HomePage() {
                 </span>
               </div>
             </div>
-            <ol className="mt-6 grid gap-2.5 border-t border-border pt-5">
+            <ol className="mt-6 grid grid-cols-1 gap-2.5 border-t border-border pt-5">
               {["Approve the shortlist", "Brief in two days", "First videos on day 7"].map((item, index) => (
                 <li key={item} className="flex gap-3 text-[0.8125rem]">
                   <span className="num text-subtle">0{index + 1}</span>
@@ -156,7 +156,7 @@ export default function HomePage() {
             <h2 className="mt-3 max-w-2xl text-[2rem] leading-tight sm:text-[2.5rem]">
               Four steps from product to shortlist.
             </h2>
-            <div className="mt-12 grid gap-10 md:grid-cols-4 md:gap-8">
+            <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-4 md:gap-8">
               {STEPS.map(([index, title, body]) => (
                 <article key={index} className="border-t border-border pt-5">
                   <p className="num text-xs font-semibold text-coral">{index}</p>
@@ -171,7 +171,7 @@ export default function HomePage() {
         {/* Strategy ------------------------------------------------------ */}
         <section
           id="strategy"
-          className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 md:grid-cols-2 md:gap-20"
+          className="mx-auto grid grid-cols-1 max-w-6xl gap-12 px-5 py-20 sm:px-8 md:grid-cols-2 md:gap-20"
         >
           <div>
             <Eyebrow>The strategy</Eyebrow>
@@ -184,7 +184,7 @@ export default function HomePage() {
               too, instead of pretending the number works.
             </p>
           </div>
-          <ul className="grid content-start gap-0">
+          <ul className="grid grid-cols-1 content-start gap-0">
             {STRATEGY_POINTS.map((item) => (
               <li key={item} className="flex items-center gap-3 border-b border-border py-4 last:border-b-0">
                 <span className="grid size-5 shrink-0 place-items-center rounded-full bg-coral-soft">
@@ -204,7 +204,7 @@ export default function HomePage() {
             Recommendations carry a fit score and a reason: audience, niche, content, geography. You can
             filter the database — country, niche, followers, engagement — without spending a credit.
           </p>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
               ["Demo Creator", "Beauty · Mumbai", "86K", "4.2%", 84],
               ["Demo Creator", "Fitness · Delhi", "156K", "3.3%", 79],
@@ -243,7 +243,7 @@ export default function HomePage() {
 
         {/* Seven days ---------------------------------------------------- */}
         <section className="bg-primary text-primary-foreground">
-          <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 sm:px-8 md:grid-cols-[0.85fr_1.15fr] md:gap-20">
+          <div className="mx-auto grid grid-cols-1 max-w-6xl gap-12 px-5 py-20 sm:px-8 md:grid-cols-[0.85fr_1.15fr] md:gap-20">
             <div>
               <Eyebrow className="text-primary-foreground/55">The 7-day target</Eyebrow>
               <h2 className="mt-3 text-[2rem] leading-tight text-primary-foreground sm:text-[2.75rem]">
@@ -254,7 +254,7 @@ export default function HomePage() {
                 brand and creator dependencies.
               </p>
             </div>
-            <ol className="grid">
+            <ol className="grid grid-cols-1">
               {TIMELINE.map(([day, label]) => (
                 <li
                   key={label}
@@ -272,7 +272,7 @@ export default function HomePage() {
         <section id="modes" className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
           <Eyebrow>Two ways to run it</Eyebrow>
           <h2 className="mt-3 text-[2rem] leading-tight sm:text-[2.5rem]">You drive, or we do.</h2>
-          <div className="mt-10 grid gap-4 md:grid-cols-2">
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
             <article className="rounded-xl border border-border bg-card p-6">
               <h3 className="text-xl">Self-serve</h3>
               <p className="mt-3 text-sm leading-7 text-muted-foreground">
@@ -307,7 +307,7 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
           <Eyebrow>Questions</Eyebrow>
           <h2 className="mt-3 text-[2rem] leading-tight sm:text-[2.5rem]">The honest answers.</h2>
-          <div className="mt-10 grid gap-0">
+          <div className="mt-10 grid grid-cols-1 gap-0">
             {FAQ.map(([question, answer]) => (
               <article key={question} className="border-t border-border py-6 last:border-b">
                 <h3 className="text-lg leading-snug">{question}</h3>

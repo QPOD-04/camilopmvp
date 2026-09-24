@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 
 export default function NotFound() {
   return (
-    <main className="mx-auto grid min-h-screen max-w-lg content-center px-5">
+    <main className="mx-auto grid grid-cols-1 min-h-screen max-w-lg content-center px-5">
       <Logo href="/" height={26} />
       <Eyebrow className="mt-12">Error 404</Eyebrow>
       <h1 className="mt-2.5 text-[2rem] leading-tight sm:text-[2.5rem]">That page is not here</h1>

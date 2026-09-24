@@ -10,7 +10,7 @@ export default async function CreatorsPage() {
   const [directory, account] = await Promise.all([creatorDirectory(user.id), creditAccount(user.id)])
   const saved = new Set(directory.savedIds)
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <PageHeader
         eyebrow="Creator database"
         title="Every creator Camilot can reach"

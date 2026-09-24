@@ -36,7 +36,7 @@ export default function AuthCallbackPage() {
   }, [])
 
   return (
-    <main className="mx-auto grid min-h-screen max-w-md content-center px-5 text-center">
+    <main className="mx-auto grid grid-cols-1 min-h-screen max-w-md content-center px-5 text-center">
       <div className="flex justify-center">
         <Logo href="/" height={26} />
       </div>

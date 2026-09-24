@@ -43,7 +43,7 @@ export function GoogleAuthButton({ next }: { next?: string }) {
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Button
         type="button"
         variant="outline"
@@ -82,7 +82,7 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
   return (
     <form
       method="post"
-      className="grid gap-5"
+      className="grid grid-cols-1 gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
@@ -155,7 +155,7 @@ export function SignUpForm({ error }: { error?: string }) {
   return (
     <form
       method="post"
-      className="grid gap-5"
+      className="grid grid-cols-1 gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
@@ -194,7 +194,7 @@ export function SignUpForm({ error }: { error?: string }) {
       }}
     >
       <GoogleAuthButton />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Your name">
           <input name="name" required className="field" autoComplete="name" />
         </Field>
@@ -234,7 +234,7 @@ export function ForgotForm() {
   const [state, action, pending] = useActionState(forgotPasswordAction, null)
   const resetPath = state && state.ok && "resetPath" in state ? state.resetPath : undefined
   return (
-    <form action={action} className="grid gap-5">
+    <form action={action} className="grid grid-cols-1 gap-5">
       <Field label="Email">
         <input name="email" type="email" required className="field" autoComplete="email" />
       </Field>
@@ -288,7 +288,7 @@ export function SupabaseResetForm() {
 
   return (
     <form
-      className="grid gap-5"
+      className="grid grid-cols-1 gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         const password = String(new FormData(event.currentTarget).get("password") ?? "")
@@ -325,7 +325,7 @@ export function SupabaseResetForm() {
 export function ResetForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(resetPasswordAction, null)
   return (
-    <form action={action} className="grid gap-5">
+    <form action={action} className="grid grid-cols-1 gap-5">
       <input type="hidden" name="token" value={token} />
       <Field label="New password" hint="At least 8 characters.">
         <input name="password" type="password" required minLength={8} className="field" autoComplete="new-password" />

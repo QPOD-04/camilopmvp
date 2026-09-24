@@ -8,7 +8,7 @@ export default async function EditCreatorPage({ params }: { params: Promise<{ id
   const creator = await adminCreator(id)
   if (!creator) notFound()
   return (
-    <div className="mx-auto grid max-w-3xl gap-8">
+    <div className="mx-auto grid grid-cols-1 max-w-3xl gap-8">
       <PageHeader eyebrow="Creator records" title={`Edit ${creator.name}`} description={`@${creator.handle}`} />
       <CreatorForm creator={creator} />
     </div>

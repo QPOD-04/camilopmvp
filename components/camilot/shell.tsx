@@ -230,7 +230,8 @@ export function AppShell({
       {/* Mobile drawer */}
       <div
         className={cn(
-          "fixed inset-0 z-50 lg:hidden",
+          // Clips the off-screen drawer so its transform cannot widen the document.
+          "fixed inset-0 z-50 overflow-hidden lg:hidden",
           open ? "pointer-events-auto" : "pointer-events-none"
         )}
         aria-hidden={!open}

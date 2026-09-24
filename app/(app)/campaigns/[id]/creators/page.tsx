@@ -14,7 +14,7 @@ export default async function CampaignCreatorsPage({ params }: { params: Promise
   if (!detail) notFound()
   const saved = new Set(detail.savedIds)
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <PageHeader
         eyebrow={detail.campaign.name}
         title="Recommended creators"

@@ -61,9 +61,9 @@ export function Workspace({
   const creditsUsed = activated.reduce((total, row) => total + row.link.creditsCharged, 0)
 
   return (
-    <div className="grid gap-10">
+    <div className="grid grid-cols-1 gap-10">
       {/* Header ---------------------------------------------------------- */}
-      <header className="grid gap-6">
+      <header className="grid grid-cols-1 gap-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <Eyebrow>Campaign workspace</Eyebrow>
@@ -152,7 +152,7 @@ export function Workspace({
       {/* Mode choice ---------------------------------------------------- */}
       {activated.length > 0 && campaign.mode === "unset" ? (
         <Section eyebrow="Choose how to run it" title="Who handles execution?">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
               <UsersRoundIcon className="size-5 text-coral" />
               <div>
@@ -193,7 +193,7 @@ export function Workspace({
 
       {showManaged ? (
         <form
-          className="grid gap-6 rounded-xl border border-border bg-card p-6"
+          className="grid grid-cols-1 gap-6 rounded-xl border border-border bg-card p-6"
           onSubmit={(event) => {
             event.preventDefault()
             const formData = new FormData(event.currentTarget)
@@ -213,7 +213,7 @@ export function Workspace({
           </div>
           <input type="hidden" name="campaignId" value={campaign.id} />
           <input type="hidden" name="currency" value={campaign.currency} />
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <Field label="Name">
               <input name="name" className="field" defaultValue={userName} required />
             </Field>
@@ -259,7 +259,7 @@ export function Workspace({
 
       {requests.length ? (
         <Section eyebrow="Specialist requests" title="Handover history">
-          <ul className="grid">
+          <ul className="grid grid-cols-1">
             {requests.map((request) => (
               <li
                 key={request.id}
@@ -303,13 +303,13 @@ export function Workspace({
             }
           />
         ) : (
-          <ul className="grid gap-px overflow-hidden rounded-xl border border-border bg-border">
+          <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border">
             {roster.map((row) => {
               const stage = workflowStage(row.link.workflowStatus)
               return (
                 <li
                   key={row.link.id}
-                  className="grid gap-4 bg-card p-4 sm:grid-cols-[auto_minmax(0,1fr)_13rem] sm:items-center sm:gap-5 sm:p-5"
+                  className="grid grid-cols-1 gap-4 bg-card p-4 sm:grid-cols-[auto_minmax(0,1fr)_13rem] sm:items-center sm:gap-5 sm:p-5"
                 >
                   <CreatorAvatar name={row.creator.name} className="size-10 text-xs" />
                   <div className="min-w-0">
@@ -376,7 +376,7 @@ export function Workspace({
           title="Seven days to first post"
           description={campaign.strategy.campaignTimeline.targetStatement}
         >
-          <ol className="grid">
+          <ol className="grid grid-cols-1">
             {campaign.strategy.campaignTimeline.phases.map((phase, index, all) => (
               <li key={phase.title} className="relative grid grid-cols-[4rem_minmax(0,1fr)] gap-4 pb-6 last:pb-0">
                 {index < all.length - 1 ? (

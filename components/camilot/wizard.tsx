@@ -47,7 +47,7 @@ const HANDOFF = [
 
 function StepRail({ step, onJump }: { step: number; onJump: (index: number) => void }) {
   return (
-    <ol className="grid gap-1">
+    <ol className="grid grid-cols-1 gap-1">
       {STEPS.map((item, index) => {
         const done = index < step
         const current = index === step
@@ -143,7 +143,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
   const brandLabel = brand.profile.brandName || brand.profile.product || "your brand"
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
       <div className="lg:sticky lg:top-12 lg:self-start">
         <Eyebrow className="mb-4 hidden lg:block">Campaign brief</Eyebrow>
         {/* Mobile keeps a compact bar; the desktop rail is too tall for phones. */}
@@ -170,15 +170,18 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
         </div>
       </div>
 
-      <div className="grid min-w-0 gap-8">
+      <div className="grid grid-cols-1 min-w-0 gap-8">
         <header>
           <Eyebrow>Briefing {brandLabel}</Eyebrow>
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            aria-label="Campaign name"
-            className="mt-2.5 w-full rounded-md border border-transparent bg-transparent px-0 font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] outline-none transition-colors duration-150 hover:border-border focus:border-ring focus:px-2.5 sm:text-[2.125rem]"
-          />
+          {/* The campaign name doubles as the page heading, so it stays editable in place. */}
+          <h1 className="mt-2.5">
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              aria-label="Campaign name"
+              className="w-full rounded-md border border-transparent bg-transparent px-0 font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] outline-none transition-colors duration-150 hover:border-border focus:border-ring focus:px-2.5 sm:text-[2.125rem]"
+            />
+          </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Answer four questions. Camilot turns them into a full influencer strategy — creator mix,
             content plan, budget split and a seven-day path to the first post.
@@ -186,7 +189,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
         </header>
 
         {step === 0 ? (
-          <section className="grid gap-7">
+          <section className="grid grid-cols-1 gap-7">
             <div>
               <h2 className="text-xl sm:text-2xl">What should this campaign do?</h2>
               <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
@@ -226,7 +229,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
         ) : null}
 
         {step === 1 ? (
-          <section className="grid gap-7">
+          <section className="grid grid-cols-1 gap-7">
             <div>
               <h2 className="text-xl sm:text-2xl">Who is this for?</h2>
               <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
@@ -234,7 +237,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
                 sharper the shortlist.
               </p>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Field label="Country">
                 <select
                   className="field"
@@ -273,8 +276,8 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
                 {moreAudience ? "Hide extra audience detail" : "Add city, language, interests"}
               </button>
               {moreAudience ? (
-                <Panel tone="sunken" className="mt-4 grid gap-6">
-                  <div className="grid gap-6 sm:grid-cols-2">
+                <Panel tone="sunken" className="mt-4 grid grid-cols-1 gap-6">
+                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                     <Field label="City or region" optional>
                       <input
                         className="field"
@@ -340,7 +343,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
         ) : null}
 
         {step === 2 ? (
-          <section className="grid gap-7">
+          <section className="grid grid-cols-1 gap-7">
             <div>
               <h2 className="text-xl sm:text-2xl">What is the budget?</h2>
               <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
@@ -348,7 +351,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
                 creator fees, content and contingency in the strategy.
               </p>
             </div>
-            <div className="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
               <Field label="Currency">
                 <SegmentedControl
                   ariaLabel="Currency"
@@ -404,7 +407,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
         ) : null}
 
         {step === 3 ? (
-          <section className="grid gap-7">
+          <section className="grid grid-cols-1 gap-7">
             <div>
               <h2 className="text-xl sm:text-2xl">When does this need to be live?</h2>
               <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
@@ -412,7 +415,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
                 brand and creator dependencies.
               </p>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Field label="Desired start" optional>
                 <input
                   type="date"
@@ -460,7 +463,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
             </Field>
             <div>
               <Eyebrow>What happens after approval</Eyebrow>
-              <ol className="mt-3 grid gap-0 sm:grid-cols-2">
+              <ol className="mt-3 grid grid-cols-1 gap-0 sm:grid-cols-2">
                 {HANDOFF.map((item, index) => (
                   <li
                     key={item}

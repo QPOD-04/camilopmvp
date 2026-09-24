@@ -26,7 +26,7 @@ export function NoteForm({ targetType, targetId }: { targetType: "campaign" | "r
   const [pending, start] = useTransition()
   return (
     <form
-      className="grid gap-2"
+      className="grid grid-cols-1 gap-2"
       onSubmit={(event) => {
         event.preventDefault()
         start(async () => {
@@ -70,7 +70,7 @@ export function PublishButton({ campaignId }: { campaignId: string }) {
   const [error, setError] = useState("")
   const [pending, start] = useTransition()
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       {error ? <Notice tone="error">{error}</Notice> : null}
       <Button className="w-fit" disabled={pending} onClick={() => start(async () => {
         const result = await adminPublishAction(campaignId)
@@ -88,10 +88,10 @@ export function AssignCreator({ campaignId, creators }: { campaignId: string; cr
   const [pending, start] = useTransition()
   const matches = creators.filter((creator) => `${creator.name} ${creator.handle} ${creator.niche} ${creator.country}`.toLowerCase().includes(q.toLowerCase())).slice(0, 8)
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <input className="field" placeholder="Search creators to assign" aria-label="Search creators to assign" value={q} onChange={(event) => setQ(event.target.value)} />
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {q && matches.map((creator) => (
           <li key={creator.id} className="flex items-center justify-between gap-3 text-sm">
             <span>{creator.name} · {creator.niche} · {creator.country}</span>
@@ -185,7 +185,7 @@ export function CreatorForm({ creator }: { creator?: CreatorView }) {
 
   return (
     <form
-      className="grid gap-6"
+      className="grid grid-cols-1 gap-6"
       onSubmit={(event) => {
         event.preventDefault()
         start(async () => {
@@ -198,7 +198,7 @@ export function CreatorForm({ creator }: { creator?: CreatorView }) {
         })
       }}
     >
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Name"><input className="field" value={form.name} onChange={(event) => set("name", event.target.value)} /></Field>
         <Field label="Handle"><input className="field" value={form.handle} onChange={(event) => set("handle", event.target.value)} /></Field>
         <Field label="Platform">
@@ -244,7 +244,7 @@ export function ImportForm() {
   const [pending, start] = useTransition()
   return (
     <form
-      className="grid gap-3"
+      className="grid grid-cols-1 gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         const file = (event.currentTarget.elements.namedItem("file") as HTMLInputElement).files?.[0]

@@ -22,7 +22,7 @@ export default async function AdminCampaignPage({ params }: { params: Promise<{ 
   const linked = detail.directory.filter((row) => row.link)
 
   return (
-    <div className="grid gap-10">
+    <div className="grid grid-cols-1 gap-10">
       <header>
         <Eyebrow>
           {detail.owner?.name} · {detail.owner?.email}
@@ -60,7 +60,7 @@ export default async function AdminCampaignPage({ params }: { params: Promise<{ 
         description={`${held.length} assigned but not published. ${detail.heldCount} held in total.`}
       >
         {linked.length ? (
-          <ul className="grid gap-px overflow-hidden rounded-xl border border-border bg-border">
+          <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border">
             {linked.map((row) => (
               <li
                 key={row.creator.id}
@@ -80,7 +80,7 @@ export default async function AdminCampaignPage({ params }: { params: Promise<{ 
         ) : (
           <p className="text-sm text-muted-foreground">No creators assigned to this campaign yet.</p>
         )}
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <AssignCreator
             campaignId={detail.campaign.id}
             creators={creators.map((creator) => ({
@@ -97,7 +97,7 @@ export default async function AdminCampaignPage({ params }: { params: Promise<{ 
 
       <Section eyebrow="Notes" title="Operator log">
         {notes.length ? (
-          <ul className="grid">
+          <ul className="grid grid-cols-1">
             {notes.map((note) => (
               <li key={note.id} className="border-b border-border py-3 text-[0.8125rem] leading-6 last:border-b-0">
                 {note.body}

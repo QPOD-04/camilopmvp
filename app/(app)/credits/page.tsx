@@ -38,7 +38,7 @@ export default async function CreditsPage() {
   const remainingPercent = account.allowance > 0 ? Math.round((account.balance / account.allowance) * 100) : 0
 
   return (
-    <div className="grid max-w-4xl gap-10">
+    <div className="grid grid-cols-1 max-w-4xl gap-10">
       <PageHeader
         eyebrow="Credits"
         title="Activation budget"
@@ -52,7 +52,7 @@ export default async function CreditsPage() {
         </Notice>
       ) : null}
 
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         <div className="rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8">
           <Eyebrow className="text-primary-foreground/55">Remaining this cycle</Eyebrow>
           <p className="metric mt-3 text-5xl sm:text-6xl">{account.balance}</p>
@@ -95,11 +95,11 @@ export default async function CreditsPage() {
         {data.transactions.length === 0 ? (
           <p className="text-sm text-muted-foreground">No transactions yet.</p>
         ) : (
-          <ul className="grid">
+          <ul className="grid grid-cols-1">
             {data.transactions.map((transaction) => (
               <li
                 key={transaction.id}
-                className="grid gap-2 border-b border-border py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-6"
+                className="grid grid-cols-1 gap-2 border-b border-border py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-6"
               >
                 <div className="min-w-0">
                   <p className="text-[0.8125rem] font-medium">

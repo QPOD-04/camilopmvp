@@ -10,7 +10,7 @@ export const metadata = { title: "Admin campaigns" }
 export default async function AdminCampaignsPage() {
   const rows = await adminCampaigns()
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <PageHeader
         eyebrow="Operations"
         title="Campaigns"

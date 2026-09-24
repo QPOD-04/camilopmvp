@@ -350,7 +350,7 @@ export function ShareBar({
         ))}
       </div>
       {legend ? (
-        <ul className="mt-4 grid gap-3">
+        <ul className="mt-4 grid grid-cols-1 gap-3">
           {items.map((item, index) => (
             <li key={item.label} className="flex items-baseline gap-3 text-sm">
               <span

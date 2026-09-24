@@ -11,7 +11,7 @@ export const metadata = { title: "Admin creators" }
 export default async function AdminCreatorsPage() {
   const creators = await adminCreators()
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <PageHeader
         eyebrow="Operations"
         title="Creator records"

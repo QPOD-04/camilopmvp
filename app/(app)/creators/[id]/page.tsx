@@ -38,7 +38,7 @@ export default async function CreatorPage({
   const backHref = query.campaign ? `/campaigns/${query.campaign}/creators` : "/creators"
 
   return (
-    <div className="grid max-w-4xl gap-10">
+    <div className="grid grid-cols-1 max-w-4xl gap-10">
       <div>
         <a
           href={backHref}
@@ -94,7 +94,7 @@ export default async function CreatorPage({
               <p className="eyebrow mt-0.5 text-coral-ink/70">Fit score</p>
             </div>
           </div>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             {[
               ["Audience", fit.audienceFit],
               ["Niche", fit.nicheFit],
@@ -128,11 +128,11 @@ export default async function CreatorPage({
       </MetricRail>
 
       <Section eyebrow="Audience" title="Who watches">
-        <div className="grid gap-10 sm:grid-cols-2 sm:gap-14">
-          <div className="grid gap-5">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-14">
+          <div className="grid grid-cols-1 gap-5">
             <div>
               <Eyebrow>Gender split</Eyebrow>
-              <ul className="mt-3 grid gap-3">
+              <ul className="mt-3 grid grid-cols-1 gap-3">
                 {[
                   ["Women", metrics.audienceGender.female, "coral"],
                   ["Men", metrics.audienceGender.male, "cobalt"],
@@ -157,7 +157,7 @@ export default async function CreatorPage({
           </div>
           <div>
             <Eyebrow>Top geographies</Eyebrow>
-            <ul className="mt-3 grid gap-3">
+            <ul className="mt-3 grid grid-cols-1 gap-3">
               {metrics.audienceGeography.map((row) => (
                 <li key={row.country}>
                   <div className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
@@ -173,7 +173,7 @@ export default async function CreatorPage({
       </Section>
 
       <Section eyebrow="Profile" title="Content and commercials">
-        <div className="grid gap-10 sm:grid-cols-2 sm:gap-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-14">
           <DataList
             items={[
               { label: "Languages", value: creator.languages.join(", ") },

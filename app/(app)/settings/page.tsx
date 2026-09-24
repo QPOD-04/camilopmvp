@@ -8,7 +8,7 @@ export const metadata = { title: "Settings" }
 export default async function SettingsPage() {
   const user = await requireUser()
   return (
-    <div className="grid max-w-2xl gap-10">
+    <div className="grid grid-cols-1 max-w-2xl gap-10">
       <PageHeader
         eyebrow="Settings"
         title="Account"

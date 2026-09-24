@@ -52,7 +52,7 @@ const LEGAL = [
 export function SiteFooter() {
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr]">
+      <div className="mx-auto grid grid-cols-1 w-full max-w-6xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.4fr_1fr]">
         <div>
           <Logo height={26} />
           <p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground">

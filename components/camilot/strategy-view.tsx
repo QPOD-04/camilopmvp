@@ -30,6 +30,7 @@ import {
   Section,
   ShareBar,
   Spinner,
+  StatusDot,
   type BarTone,
 } from "@/components/camilot/bits"
 import { Badge } from "@/components/ui/badge"
@@ -85,8 +86,8 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
   }, {})
 
   return (
-    <div className="grid gap-12">
-      <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-12">
+      <div className="grid grid-cols-1 gap-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <Eyebrow>{campaign.name}</Eyebrow>
@@ -121,7 +122,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
 
         {open ? (
           <form
-            className="grid gap-6 rounded-xl border border-border bg-card p-6"
+            className="grid grid-cols-1 gap-6 rounded-xl border border-border bg-card p-6"
             onSubmit={(event) => {
               event.preventDefault()
               setError("")
@@ -154,7 +155,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
                 Regenerating rewrites the whole strategy. Creator recommendations are rescored against it.
               </p>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <Field label="Primary goal">
                 <select
                   className="field"
@@ -202,7 +203,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
               <p className="text-[0.8125rem] font-medium">Age range</p>
               <Chips className="mt-2.5" options={AGE_RANGES} value={ages} onChange={setAges} />
             </div>
-            <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,16rem)] sm:items-end">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_minmax(0,16rem)] sm:items-end">
               <Field label="Creator count">
                 <SegmentedControl
                   ariaLabel="Creator count mode"
@@ -240,7 +241,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
       </div>
 
       {/* Objective ------------------------------------------------------- */}
-      <section className="grid gap-6">
+      <section className="grid grid-cols-1 gap-6">
         <div className="rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8">
           <Eyebrow className="text-primary-foreground/55">Primary objective</Eyebrow>
           <p className="mt-3 max-w-3xl font-display text-xl leading-[1.35] font-medium tracking-[-0.02em] sm:text-2xl">
@@ -301,8 +302,8 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
         title="The roster and why it is shaped this way"
         description={mix.whyThisMix}
       >
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
-          <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+          <div className="grid grid-cols-1 gap-6">
             <div>
               <Eyebrow>Tier mix</Eyebrow>
               <ShareBar
@@ -315,7 +316,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
                 }))}
               />
             </div>
-            <ul className="grid gap-3.5">
+            <ul className="grid grid-cols-1 gap-3.5">
               {mix.tiers.map((tier, index) => (
                 <li key={tier.tier} className="flex gap-3 border-t border-border pt-3.5">
                   <span
@@ -332,10 +333,10 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
               ))}
             </ul>
           </div>
-          <div className="grid gap-6">
+          <div className="grid grid-cols-1 gap-6">
             <div>
               <Eyebrow>Niche mix</Eyebrow>
-              <ul className="mt-3 grid gap-4">
+              <ul className="mt-3 grid grid-cols-1 gap-4">
                 {mix.nicheMix.map((niche) => (
                   <li key={niche.niche}>
                     <div className="flex items-baseline justify-between gap-3">
@@ -350,7 +351,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
             </div>
             <div>
               <Eyebrow>Platform split</Eyebrow>
-              <ul className="mt-3 grid gap-4">
+              <ul className="mt-3 grid grid-cols-1 gap-4">
                 {mix.platformMix.map((platform) => (
                   <li key={platform.platform}>
                     <div className="flex items-baseline justify-between gap-3">
@@ -369,13 +370,13 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
 
       {/* Creator profile ------------------------------------------------- */}
       <Section eyebrow="Creator profile" title="What a good fit looks like" description={strategy.creatorProfile.summary}>
-        <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
           <div className="bg-card p-5">
             <div className="flex items-center gap-2">
               <CheckIcon className="size-3.5 text-success" />
               <p className="eyebrow">Must have</p>
             </div>
-            <ul className="mt-3.5 grid gap-2.5">
+            <ul className="mt-3.5 grid grid-cols-1 gap-2.5">
               {strategy.creatorProfile.mustHaves.map((item) => (
                 <li key={item} className="text-[0.8125rem] leading-6">
                   {item}
@@ -388,7 +389,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
               <MinusIcon className="size-3.5 text-destructive" />
               <p className="eyebrow">Leave out</p>
             </div>
-            <ul className="mt-3.5 grid gap-2.5">
+            <ul className="mt-3.5 grid grid-cols-1 gap-2.5">
               {strategy.creatorProfile.avoid.map((item) => (
                 <li key={item} className="text-[0.8125rem] leading-6 text-muted-foreground">
                   {item}
@@ -398,29 +399,32 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
           </div>
         </div>
         {mix.creatorTypes.length || mix.audienceCharacteristics.length ? (
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            {/* These arrive as full sentences, so they wrap as prose instead of sitting in badges. */}
             {mix.creatorTypes.length ? (
               <div>
                 <Eyebrow>Creator types</Eyebrow>
-                <div className="mt-2.5 flex flex-wrap gap-2">
+                <ul className="mt-3 grid grid-cols-1 gap-2.5">
                   {mix.creatorTypes.map((type) => (
-                    <Badge key={type} variant="outline">
-                      {type}
-                    </Badge>
+                    <li key={type} className="flex gap-2.5 text-[0.8125rem] leading-6">
+                      <StatusDot tone="cobalt" className="mt-2.5" />
+                      <span className="min-w-0">{type}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             ) : null}
             {mix.audienceCharacteristics.length ? (
               <div>
                 <Eyebrow>Audience signals</Eyebrow>
-                <div className="mt-2.5 flex flex-wrap gap-2">
+                <ul className="mt-3 grid grid-cols-1 gap-2.5">
                   {mix.audienceCharacteristics.map((item) => (
-                    <Badge key={item} variant="outline">
-                      {item}
-                    </Badge>
+                    <li key={item} className="flex gap-2.5 text-[0.8125rem] leading-6 text-muted-foreground">
+                      <StatusDot tone="coral" className="mt-2.5" />
+                      <span className="min-w-0">{item}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             ) : null}
           </div>
@@ -429,8 +433,8 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
 
       {/* Content -------------------------------------------------------- */}
       <Section eyebrow="Content strategy" title="What the creators actually make" description={content.contentType}>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
-          <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
+          <div className="grid grid-cols-1 gap-6">
             <DataList
               items={[
                 { label: "Video duration", value: content.videoDuration },
@@ -444,7 +448,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
             {content.formats.length ? (
               <div>
                 <Eyebrow>Formats</Eyebrow>
-                <ul className="mt-3 grid gap-3">
+                <ul className="mt-3 grid grid-cols-1 gap-3">
                   {content.formats.map((format) => (
                     <li key={format.name} className="border-t border-border pt-3">
                       <p className="text-[0.8125rem] font-medium">{format.name}</p>
@@ -455,7 +459,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
               </div>
             ) : null}
           </div>
-          <div className="grid gap-6">
+          <div className="grid grid-cols-1 gap-6">
             <Panel tone="coral">
               <Eyebrow className="text-coral-ink/70">Creative direction</Eyebrow>
               <p className="mt-2 text-sm leading-6">{content.creativeDirection}</p>
@@ -463,7 +467,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
             {content.hooks.length ? (
               <div>
                 <Eyebrow>Hooks to test</Eyebrow>
-                <ol className="mt-3 grid gap-2">
+                <ol className="mt-3 grid grid-cols-1 gap-2">
                   {content.hooks.map((hook, index) => (
                     <li
                       key={hook}
@@ -482,7 +486,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
 
       {/* Budget --------------------------------------------------------- */}
       <Section eyebrow="Budget allocation" title="Where the money goes" description={budgetPlan.summary}>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
           <ShareBar
             items={budgetPlan.allocations.map((row, index) => ({
               label: row.label,
@@ -491,7 +495,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
               tone: TONES[index % TONES.length],
             }))}
           />
-          <div className="grid gap-4 text-[0.8125rem] leading-6 text-muted-foreground">
+          <div className="grid grid-cols-1 gap-4 text-[0.8125rem] leading-6 text-muted-foreground">
             <p>{budgetPlan.databaseRateNote}</p>
             {budgetPlan.planningFxNote ? <p className="text-xs">{budgetPlan.planningFxNote}</p> : null}
           </div>
@@ -499,7 +503,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
       </Section>
 
       {/* Posting + timeline --------------------------------------------- */}
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
         <Section eyebrow="Posting strategy" title="How it goes live">
           <DataList
             items={[
@@ -523,7 +527,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
           <p className="mt-3 text-[0.8125rem] leading-6 text-primary-foreground/70">
             {timeline.targetStatement}
           </p>
-          <ol className="mt-7 grid gap-0">
+          <ol className="mt-7 grid grid-cols-1 gap-0">
             {timeline.phases.map((phase, index) => (
               <li key={phase.title} className="relative grid grid-cols-[3.5rem_minmax(0,1fr)] gap-4 pb-6 last:pb-0">
                 {index < timeline.phases.length - 1 ? (
@@ -556,11 +560,11 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
 
       {/* KPIs ----------------------------------------------------------- */}
       <Section eyebrow="Measurement" title="KPIs this plan is judged on">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(kpiGroups).map(([group, kpis]) => (
             <div key={group}>
               <Eyebrow>{group}</Eyebrow>
-              <ul className="mt-3 grid gap-4">
+              <ul className="mt-3 grid grid-cols-1 gap-4">
                 {kpis.map((kpi) => (
                   <li key={kpi.name} className="border-t border-border pt-3">
                     <p className="text-sm font-medium">{kpi.name}</p>
@@ -579,7 +583,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
         hint="The reasoning behind the mix, the count and the budget split"
         defaultOpen
       >
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {strategy.rationale.map((paragraph) => (
             <p key={paragraph} className="max-w-3xl text-sm leading-7">
               {paragraph}

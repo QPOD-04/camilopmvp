@@ -76,15 +76,15 @@ export function OnboardingForm({ companyName }: { companyName: string }) {
   }
 
   return (
-    <div className="grid gap-12">
+    <div className="grid grid-cols-1 gap-12">
       <Section
         eyebrow="Inputs"
         title="Give Camilot something to read"
         description="Use one input, or combine them. Empty fields stay empty — nothing is invented."
       >
-        <form id="brand-inputs" onSubmit={analyze} className="grid gap-6">
-          <div className="grid gap-4 lg:grid-cols-3">
-            <label className="grid gap-3 rounded-xl border border-border bg-card p-5 transition-colors duration-150 focus-within:border-ring">
+        <form id="brand-inputs" onSubmit={analyze} className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <label className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-5 transition-colors duration-150 focus-within:border-ring">
               <span className="flex items-center gap-2">
                 <GlobeIcon className="size-4 text-coral" />
                 <span className="text-sm font-medium">Website</span>
@@ -94,7 +94,7 @@ export function OnboardingForm({ companyName }: { companyName: string }) {
                 The fastest route. We read the public pages.
               </span>
             </label>
-            <label className="grid gap-3 rounded-xl border border-border bg-card p-5 transition-colors duration-150 focus-within:border-ring">
+            <label className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-5 transition-colors duration-150 focus-within:border-ring">
               <span className="flex items-center gap-2">
                 <FileTextIcon className="size-4 text-cobalt" />
                 <span className="text-sm font-medium">PDF or text file</span>
@@ -109,7 +109,7 @@ export function OnboardingForm({ companyName }: { companyName: string }) {
                 A deck, a one-pager, or a brand guideline.
               </span>
             </label>
-            <label className="grid gap-3 rounded-xl border border-border bg-card p-5 transition-colors duration-150 focus-within:border-ring">
+            <label className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-5 transition-colors duration-150 focus-within:border-ring">
               <span className="flex items-center gap-2">
                 <PencilLineIcon className="size-4 text-foreground" />
                 <span className="text-sm font-medium">Describe it</span>
@@ -144,7 +144,7 @@ export function OnboardingForm({ companyName }: { companyName: string }) {
           description="Edit anything that is wrong. If a field says “Not identified”, we did not guess."
         >
           <form
-            className="grid gap-8"
+            className="grid grid-cols-1 gap-8"
             onSubmit={(event) => {
               event.preventDefault()
               setError("")
@@ -160,7 +160,7 @@ export function OnboardingForm({ companyName }: { companyName: string }) {
               })
             }}
           >
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {FIELDS.map((field) => {
                 const confidence = CONFIDENCE[profile.confidence[field.key] ?? "unavailable"]
                 return (

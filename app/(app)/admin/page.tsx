@@ -12,7 +12,7 @@ export default async function AdminHome() {
     { label: "Open requests", value: data.requests, href: "/admin/requests", hint: "Specialist handovers" },
   ]
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <PageHeader
         eyebrow="Operator desk"
         title="Camilot operations"

@@ -10,7 +10,7 @@ export default async function RequestsPage() {
   const rows = await adminRequests()
   if (!rows.length) {
     return (
-      <div className="grid gap-8">
+      <div className="grid grid-cols-1 gap-8">
         <PageHeader eyebrow="Operations" title="Managed requests" />
         <EmptyState
           icon={InboxIcon}
@@ -21,15 +21,15 @@ export default async function RequestsPage() {
     )
   }
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <PageHeader
         eyebrow="Operations"
         title="Managed requests"
         description={`${rows.length} handover brief${rows.length === 1 ? "" : "s"}.`}
       />
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {rows.map((row) => (
-          <article key={row.request.id} className="grid gap-5 rounded-xl border border-border bg-card p-5">
+          <article key={row.request.id} className="grid grid-cols-1 gap-5 rounded-xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-base font-medium">{row.request.name}</p>
@@ -74,7 +74,7 @@ export default async function RequestsPage() {
             {row.notes.length ? (
               <div>
                 <Eyebrow>Operator notes</Eyebrow>
-                <ul className="mt-2 grid gap-2">
+                <ul className="mt-2 grid grid-cols-1 gap-2">
                   {row.notes.map((note) => (
                     <li key={note.id} className="text-[0.8125rem] leading-6 text-muted-foreground">
                       {note.body}

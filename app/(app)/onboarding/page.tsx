@@ -16,7 +16,7 @@ export default async function OnboardingPage() {
   const user = await requireUser()
   const brand = await brandFor(user.id)
   return (
-    <div className="mx-auto grid max-w-5xl gap-10">
+    <div className="mx-auto grid grid-cols-1 max-w-5xl gap-10">
       <header>
         <Eyebrow>Step 1 of 3</Eyebrow>
         <h1 className="mt-2.5 text-[1.75rem] leading-[1.1] sm:text-[2.125rem] lg:text-[2.75rem]">
@@ -28,7 +28,7 @@ export default async function OnboardingPage() {
         </p>
       </header>
 
-      <ol className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
+      <ol className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
         {BEATS.map((beat, index) => (
           <li key={beat.title} className="bg-card p-5">
             <span

@@ -28,7 +28,7 @@ export function CreatorActions({
   const [pending, start] = useTransition()
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       {error ? <Notice tone="error">{error}</Notice> : null}
       <div className="flex flex-wrap items-center gap-2">
         {campaignId ? (

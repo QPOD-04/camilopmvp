@@ -24,7 +24,7 @@ export function AuthFrame({
   footer?: React.ReactNode
 }) {
   return (
-    <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <main className="grid grid-cols-1 min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       {/* Brand panel. Hidden on phones so the form gets the whole viewport. */}
       <aside className="relative hidden flex-col justify-between bg-primary p-12 text-primary-foreground lg:flex">
         <Logo href="/" light height={28} />
@@ -33,7 +33,7 @@ export function AuthFrame({
           <p className="mt-4 max-w-md font-display text-3xl leading-[1.15] font-semibold tracking-[-0.03em] xl:text-4xl">
             {APP_PROMISE}
           </p>
-          <ul className="mt-10 grid gap-4">
+          <ul className="mt-10 grid grid-cols-1 gap-4">
             {PROOF.map((item) => (
               <li key={item} className="flex gap-3 text-sm leading-6 text-primary-foreground/80">
                 <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-coral/90">

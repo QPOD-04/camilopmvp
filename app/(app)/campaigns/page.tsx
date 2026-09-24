@@ -21,7 +21,7 @@ export default async function CampaignsPage() {
 
   if (!campaigns.length) {
     return (
-      <div className="grid gap-8">
+      <div className="grid grid-cols-1 gap-8">
         <PageHeader eyebrow="Campaigns" title="No campaigns yet" />
         <EmptyState
           icon={SparklesIcon}
@@ -41,7 +41,7 @@ export default async function CampaignsPage() {
   }
 
   return (
-    <div className="grid gap-8">
+    <div className="grid grid-cols-1 gap-8">
       <PageHeader
         eyebrow="Campaigns"
         title="All campaigns"
@@ -52,12 +52,12 @@ export default async function CampaignsPage() {
           </Button>
         }
       />
-      <ul className="grid gap-3">
+      <ul className="grid grid-cols-1 gap-3">
         {campaigns.map((campaign) => (
           <li key={campaign.id}>
             <a
               href={campaignHref(campaign)}
-              className="group grid gap-4 rounded-xl border border-border bg-card p-5 transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-sm sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-center sm:gap-8"
+              className="group grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-5 transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-sm sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-center sm:gap-8"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
