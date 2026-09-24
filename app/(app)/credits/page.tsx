@@ -2,7 +2,15 @@ import { requireUser } from "@/lib/auth"
 import { CREDITS_PER_CREATOR } from "@/lib/domain/constants"
 import { creditSummary } from "@/lib/db/queries"
 import { daysUntil, formatDateTime } from "@/lib/format"
-import { Notice } from "@/components/camilot/bits"
+import {
+  Eyebrow,
+  Metric,
+  MetricRail,
+  MetricRailItem,
+  Notice,
+  PageHeader,
+  Section,
+} from "@/components/camilot/bits"
 
 const REASONS: Record<string, string> = {
   signup_grant: "Opening allowance",
@@ -19,54 +27,109 @@ export default async function CreditsPage() {
   const data = await creditSummary(user.id)
   const account = data.account
   if (!account) {
-    return <Notice tone="error" title="Credit account missing">We could not find a credit balance for this account.</Notice>
+    return (
+      <Notice tone="error" title="Credit account missing">
+        We could not find a credit balance for this account.
+      </Notice>
+    )
   }
   const expired = new Date(account.cycleEnd).getTime() < new Date().getTime()
   const creatorsLeft = Math.floor(account.balance / CREDITS_PER_CREATOR)
+  const remainingPercent = account.allowance > 0 ? Math.round((account.balance / account.allowance) * 100) : 0
+
   return (
-    <div className="mx-auto grid max-w-3xl gap-6">
-      <div>
-        <h1 className="text-4xl">Credits</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Browsing is free. Activating a creator costs {CREDITS_PER_CREATOR} credits. The free allowance is {account.allowance} every 30 days, and unused credits do not roll over.
-        </p>
-      </div>
+    <div className="grid max-w-4xl gap-10">
+      <PageHeader
+        eyebrow="Credits"
+        title="Activation budget"
+        description={`Browsing is free. Activating a creator costs ${CREDITS_PER_CREATOR} credits. The free allowance is ${account.allowance} every 30 days, and unused credits do not roll over.`}
+      />
+
       {account.balance < CREDITS_PER_CREATOR ? (
         <Notice tone="warning" title={expired ? "Credits expired" : "No credits remaining"}>
-          You cannot activate another creator until the cycle resets on {formatDateTime(account.cycleEnd)}. Payment for extra credits is not part of this version.
+          You cannot activate another creator until the cycle resets on {formatDateTime(account.cycleEnd)}.
+          Payment for extra credits is not part of this version.
         </Notice>
       ) : null}
-      <section className="grid gap-3 sm:grid-cols-2">
-        {[
-          ["Remaining", String(account.balance)],
-          ["Used this cycle", String(account.usedThisCycle)],
-          ["Creators you can still activate", String(creatorsLeft)],
-          ["Resets", `${formatDateTime(account.cycleEnd)} · ${daysUntil(account.cycleEnd)} days`],
-        ].map(([label, value]) => (
-          <article key={label} className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-2 text-2xl">{value}</p>
-          </article>
-        ))}
-      </section>
-      <section>
-        <h2 className="text-2xl">History</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Transactions are append-only.</p>
-        <ul className="mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
-          {data.transactions.map((transaction) => (
-            <li key={transaction.id} className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[1fr_auto]">
-              <div>
-                <p>{REASONS[transaction.reason] ?? transaction.reason}</p>
-                <p className="text-muted-foreground">{transaction.note}</p>
-                <p className="text-xs text-muted-foreground">{formatDateTime(transaction.createdAt)}</p>
-              </div>
-              <p className={transaction.amount < 0 ? "text-destructive" : "text-pine"}>
-                {transaction.amount > 0 ? "+" : ""}{transaction.amount} · balance {transaction.balanceAfter}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
+
+      <div className="grid gap-6">
+        <div className="rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8">
+          <Eyebrow className="text-primary-foreground/55">Remaining this cycle</Eyebrow>
+          <p className="metric mt-3 text-5xl sm:text-6xl">{account.balance}</p>
+          <p className="mt-2 text-sm text-primary-foreground/70">
+            of {account.allowance} · enough for {creatorsLeft} more activation{creatorsLeft === 1 ? "" : "s"}
+          </p>
+          <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-white/15">
+            <div
+              className="h-full rounded-full bg-coral transition-[width] duration-700"
+              style={{ width: `${Math.min(100, Math.max(0, remainingPercent))}%` }}
+            />
+          </div>
+          <p className="mt-3 text-xs text-primary-foreground/60">
+            Resets {formatDateTime(account.cycleEnd)} · {daysUntil(account.cycleEnd)} days away
+          </p>
+        </div>
+
+        <MetricRail columns={3}>
+          <MetricRailItem>
+            <Metric label="Used this cycle" value={account.usedThisCycle} hint="Creator activations" />
+          </MetricRailItem>
+          <MetricRailItem>
+            <Metric
+              label="Creators you can activate"
+              value={creatorsLeft}
+              hint={`${CREDITS_PER_CREATOR} credits each`}
+            />
+          </MetricRailItem>
+          <MetricRailItem>
+            <Metric
+              label="Cycle resets in"
+              value={`${daysUntil(account.cycleEnd)}d`}
+              hint="Unused credits do not roll over"
+            />
+          </MetricRailItem>
+        </MetricRail>
+      </div>
+
+      <Section eyebrow="Ledger" title="History" description="Transactions are append-only.">
+        {data.transactions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No transactions yet.</p>
+        ) : (
+          <ul className="grid">
+            {data.transactions.map((transaction) => (
+              <li
+                key={transaction.id}
+                className="grid gap-2 border-b border-border py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-6"
+              >
+                <div className="min-w-0">
+                  <p className="text-[0.8125rem] font-medium">
+                    {REASONS[transaction.reason] ?? transaction.reason}
+                  </p>
+                  {transaction.note ? (
+                    <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{transaction.note}</p>
+                  ) : null}
+                  <p className="mt-0.5 text-xs text-subtle">{formatDateTime(transaction.createdAt)}</p>
+                </div>
+                <div className="text-left sm:text-right">
+                  <p
+                    className={
+                      transaction.amount < 0
+                        ? "num text-[0.8125rem] font-semibold text-destructive-ink"
+                        : "num text-[0.8125rem] font-semibold text-success-ink"
+                    }
+                  >
+                    {transaction.amount > 0 ? "+" : ""}
+                    {transaction.amount}
+                  </p>
+                  <p className="num mt-0.5 text-xs text-muted-foreground">
+                    balance {transaction.balanceAfter}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
     </div>
   )
 }

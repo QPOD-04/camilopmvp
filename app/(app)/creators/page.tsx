@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth"
 import { creditAccount, creatorDirectory } from "@/lib/db/queries"
+import { PageHeader } from "@/components/camilot/bits"
 import { CreatorBrowser } from "@/components/camilot/creator-browser"
 
 export const metadata = { title: "Creators" }
@@ -9,13 +10,12 @@ export default async function CreatorsPage() {
   const [directory, account] = await Promise.all([creatorDirectory(user.id), creditAccount(user.id)])
   const saved = new Set(directory.savedIds)
   return (
-    <div className="grid gap-4">
-      <div>
-        <h1 className="text-4xl">Creator database</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Every profile in this environment is a fictional demo record. Browsing, search, and profile views do not use credits.
-        </p>
-      </div>
+    <div className="grid gap-8">
+      <PageHeader
+        eyebrow="Creator database"
+        title="Every creator Camilot can reach"
+        description="Every profile in this environment is a fictional demo record. Browsing, search, and profile views do not use credits."
+      />
       <CreatorBrowser
         campaign={null}
         balance={account?.balance ?? 0}

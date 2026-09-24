@@ -1,37 +1,54 @@
 import { adminCampaigns } from "@/lib/db/queries"
 import { formatMoney } from "@/lib/format"
+import { PageHeader } from "@/components/camilot/bits"
+import { statusLabel, statusVariant } from "@/components/camilot/campaign-meta"
+import { Badge } from "@/components/ui/badge"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 export const metadata = { title: "Admin campaigns" }
 
 export default async function AdminCampaignsPage() {
   const rows = await adminCampaigns()
   return (
-    <div className="grid gap-4">
-      <h1 className="text-4xl">Campaigns</h1>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="border-b border-border text-muted-foreground">
-            <tr>
-              <th className="p-3">Campaign</th>
-              <th className="p-3">Customer</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Budget</th>
-              <th className="p-3">Creators</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.campaign.id} className="border-b border-border">
-                <td className="p-3"><a className="underline" href={`/admin/campaigns/${row.campaign.id}`}>{row.campaign.name}</a></td>
-                <td className="p-3">{row.user?.name}<br /><span className="text-muted-foreground">{row.user?.email}</span></td>
-                <td className="p-3">{row.campaign.status.replaceAll("_", " ")}</td>
-                <td className="p-3">{row.campaign.budget ? formatMoney(row.campaign.budget, row.campaign.currency) : "—"}</td>
-                <td className="p-3">{row.creators}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div className="grid gap-8">
+      <PageHeader
+        eyebrow="Operations"
+        title="Campaigns"
+        description={`${rows.length} campaign${rows.length === 1 ? "" : "s"} across every account.`}
+      />
+      <Table className="min-w-[720px]">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Campaign</TableHead>
+            <TableHead>Customer</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Budget</TableHead>
+            <TableHead>Creators</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.campaign.id}>
+              <TableCell>
+                <a className="font-medium hover:underline" href={`/admin/campaigns/${row.campaign.id}`}>
+                  {row.campaign.name}
+                </a>
+              </TableCell>
+              <TableCell>
+                {row.user?.name}
+                <span className="block text-xs text-muted-foreground">{row.user?.email}</span>
+              </TableCell>
+              <TableCell>
+                <Badge variant={statusVariant(row.campaign.status)}>{statusLabel(row.campaign.status)}</Badge>
+              </TableCell>
+              <TableCell className="num">
+                {row.campaign.budget ? formatMoney(row.campaign.budget, row.campaign.currency) : "—"}
+              </TableCell>
+              <TableCell className="num">{row.creators}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   )
 }

@@ -1,31 +1,27 @@
 import { requireAdmin } from "@/lib/auth"
-
-const LINKS = [
-  ["Overview", "/admin"],
-  ["Campaigns", "/admin/campaigns"],
-  ["Creators", "/admin/creators"],
-  ["Users", "/admin/users"],
-  ["Requests", "/admin/requests"],
-]
+import { AdminNav } from "@/components/camilot/admin-nav"
+import { Eyebrow } from "@/components/camilot/bits"
+import { Button } from "@/components/ui/button"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin()
   if (!admin) {
     return (
-      <div className="mx-auto max-w-lg rounded-3xl border border-border bg-card p-8">
-        <h1 className="text-4xl">Admin only</h1>
-        <p className="mt-3 text-sm text-muted-foreground">This workspace is for Camilot operators. Brand accounts cannot open it.</p>
-        <a href="/dashboard" className="mt-4 inline-block text-sm underline">Back to dashboard</a>
+      <div className="mx-auto max-w-lg rounded-2xl border border-border bg-card p-8">
+        <Eyebrow>Restricted</Eyebrow>
+        <h1 className="mt-2.5 text-2xl sm:text-[1.75rem]">Admin only</h1>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          This workspace is for Camilot operators. Brand accounts cannot open it.
+        </p>
+        <Button nativeButton={false} variant="outline" className="mt-7" render={<a href="/dashboard" />}>
+          Back to dashboard
+        </Button>
       </div>
     )
   }
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap gap-2">
-        {LINKS.map(([label, href]) => (
-          <a key={href} href={href} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm">{label}</a>
-        ))}
-      </div>
+    <div className="grid gap-8">
+      <AdminNav />
       {children}
     </div>
   )

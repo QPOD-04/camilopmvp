@@ -14,9 +14,9 @@ import {
 } from "@/lib/actions/campaigns"
 import { parseCreatorCsv } from "@/lib/creators/csv"
 import type { CreatorInput, CreatorView, ManagedStatus } from "@/lib/domain/types"
-import { Notice } from "@/components/camilot/bits"
+import { Field, Notice, Spinner } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
 
 export function NoteForm({ targetType, targetId }: { targetType: "campaign" | "request" | "user" | "creator"; targetId: string }) {
@@ -41,7 +41,7 @@ export function NoteForm({ targetType, targetId }: { targetType: "campaign" | "r
     >
       <Textarea value={body} onChange={(event) => setBody(event.target.value)} placeholder="Internal note" />
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button type="submit" disabled={pending} className="h-9 w-fit">Save note</Button>
+      <Button type="submit" size="sm" className="w-fit" disabled={pending}>Save note</Button>
     </form>
   )
 }
@@ -51,7 +51,8 @@ export function RequestStatusForm({ requestId, status }: { requestId: string; st
   const [pending, start] = useTransition()
   return (
     <select
-      className="field"
+      className="field w-auto"
+      aria-label="Request status"
       defaultValue={status}
       disabled={pending}
       onChange={(event) => start(async () => { await adminRequestStatusAction(requestId, event.target.value as ManagedStatus); router.refresh() })}
@@ -71,7 +72,7 @@ export function PublishButton({ campaignId }: { campaignId: string }) {
   return (
     <div className="grid gap-2">
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button className="h-10 w-fit" disabled={pending} onClick={() => start(async () => {
+      <Button className="w-fit" disabled={pending} onClick={() => start(async () => {
         const result = await adminPublishAction(campaignId)
         if (!result.ok) setError(result.error)
         else router.refresh()
@@ -88,13 +89,13 @@ export function AssignCreator({ campaignId, creators }: { campaignId: string; cr
   const matches = creators.filter((creator) => `${creator.name} ${creator.handle} ${creator.niche} ${creator.country}`.toLowerCase().includes(q.toLowerCase())).slice(0, 8)
   return (
     <div className="grid gap-2">
-      <input className="field" placeholder="Search creators to assign" value={q} onChange={(event) => setQ(event.target.value)} />
+      <input className="field" placeholder="Search creators to assign" aria-label="Search creators to assign" value={q} onChange={(event) => setQ(event.target.value)} />
       {error ? <Notice tone="error">{error}</Notice> : null}
       <ul className="grid gap-2">
         {q && matches.map((creator) => (
           <li key={creator.id} className="flex items-center justify-between gap-3 text-sm">
             <span>{creator.name} · {creator.niche} · {creator.country}</span>
-            <Button variant="outline" className="h-8" disabled={pending} onClick={() => start(async () => {
+            <Button variant="outline" size="sm" disabled={pending} onClick={() => start(async () => {
               const result = await adminAssignAction(campaignId, creator.id)
               if (!result.ok) setError(result.error)
               else router.refresh()
@@ -110,7 +111,7 @@ export function ExpireCreditsButton({ userId }: { userId: string }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   return (
-    <Button variant="outline" className="h-8" disabled={pending} onClick={() => start(async () => { await adminExpireCreditsAction(userId); router.refresh() })}>
+    <Button variant="outline" size="xs" disabled={pending} onClick={() => start(async () => { await adminExpireCreditsAction(userId); router.refresh() })}>
       Expire cycle
     </Button>
   )
@@ -184,7 +185,7 @@ export function CreatorForm({ creator }: { creator?: CreatorView }) {
 
   return (
     <form
-      className="grid gap-3"
+      className="grid gap-6"
       onSubmit={(event) => {
         event.preventDefault()
         start(async () => {
@@ -197,33 +198,36 @@ export function CreatorForm({ creator }: { creator?: CreatorView }) {
         })
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1"><Label>Name</Label><input className="field" value={form.name} onChange={(event) => set("name", event.target.value)} /></label>
-        <label className="grid gap-1"><Label>Handle</Label><input className="field" value={form.handle} onChange={(event) => set("handle", event.target.value)} /></label>
-        <label className="grid gap-1"><Label>Platform</Label>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Name"><input className="field" value={form.name} onChange={(event) => set("name", event.target.value)} /></Field>
+        <Field label="Handle"><input className="field" value={form.handle} onChange={(event) => set("handle", event.target.value)} /></Field>
+        <Field label="Platform">
           <select className="field" value={form.platform} onChange={(event) => set("platform", event.target.value as CreatorInput["platform"])}>
             <option value="instagram">Instagram</option>
             <option value="youtube">YouTube</option>
             <option value="tiktok">TikTok</option>
           </select>
-        </label>
-        <label className="grid gap-1"><Label>Country</Label><input className="field" value={form.country} onChange={(event) => set("country", event.target.value)} /></label>
-        <label className="grid gap-1"><Label>City</Label><input className="field" value={form.city} onChange={(event) => set("city", event.target.value)} /></label>
-        <label className="grid gap-1"><Label>Niche</Label><input className="field" value={form.niche} onChange={(event) => set("niche", event.target.value)} /></label>
-        <label className="grid gap-1"><Label>Sub-niches</Label><input className="field" value={form.subNiches.join("|")} onChange={(event) => set("subNiches", event.target.value.split("|").map((item) => item.trim()).filter(Boolean))} /></label>
-        <label className="grid gap-1"><Label>Followers</Label><input className="field" value={form.followers} onChange={(event) => set("followers", Number(event.target.value))} /></label>
-        <label className="grid gap-1"><Label>Average views</Label><input className="field" value={form.averageViews} onChange={(event) => set("averageViews", Number(event.target.value))} /></label>
-        <label className="grid gap-1"><Label>Engagement %</Label><input className="field" value={form.engagementRate} onChange={(event) => set("engagementRate", Number(event.target.value))} /></label>
-        <label className="grid gap-1"><Label>Languages</Label><input className="field" value={form.languages.join("|")} onChange={(event) => set("languages", event.target.value.split("|").filter(Boolean))} /></label>
-        <label className="grid gap-1"><Label>Formats</Label><input className="field" value={form.contentFormats.join("|")} onChange={(event) => set("contentFormats", event.target.value.split("|").filter(Boolean))} /></label>
+        </Field>
+        <Field label="Country"><input className="field" value={form.country} onChange={(event) => set("country", event.target.value)} /></Field>
+        <Field label="City"><input className="field" value={form.city} onChange={(event) => set("city", event.target.value)} /></Field>
+        <Field label="Niche"><input className="field" value={form.niche} onChange={(event) => set("niche", event.target.value)} /></Field>
+        <Field label="Sub-niches" hint="Separate with a pipe."><input className="field" value={form.subNiches.join("|")} onChange={(event) => set("subNiches", event.target.value.split("|").map((item) => item.trim()).filter(Boolean))} /></Field>
+        <Field label="Followers"><input className="field" value={form.followers} onChange={(event) => set("followers", Number(event.target.value))} /></Field>
+        <Field label="Average views"><input className="field" value={form.averageViews} onChange={(event) => set("averageViews", Number(event.target.value))} /></Field>
+        <Field label="Engagement %"><input className="field" value={form.engagementRate} onChange={(event) => set("engagementRate", Number(event.target.value))} /></Field>
+        <Field label="Languages" hint="Separate with a pipe."><input className="field" value={form.languages.join("|")} onChange={(event) => set("languages", event.target.value.split("|").filter(Boolean))} /></Field>
+        <Field label="Formats" hint="Separate with a pipe."><input className="field" value={form.contentFormats.join("|")} onChange={(event) => set("contentFormats", event.target.value.split("|").filter(Boolean))} /></Field>
       </div>
-      <label className="grid gap-1"><Label>Internal notes</Label><Textarea value={form.internalNotes} onChange={(event) => set("internalNotes", event.target.value)} /></label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isDemo} onChange={(event) => set("isDemo", event.target.checked)} /> Mark as demo data</label>
+      <Field label="Internal notes"><Textarea value={form.internalNotes} onChange={(event) => set("internalNotes", event.target.value)} /></Field>
+      <label className="flex items-center gap-2.5 text-sm">
+        <Checkbox checked={form.isDemo} onCheckedChange={(checked) => set("isDemo", checked === true)} />
+        Mark as demo data
+      </label>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={pending} className="h-10 w-fit">{pending ? "Saving…" : "Save creator"}</Button>
+      <div className="flex flex-wrap gap-2 border-t border-border pt-5">
+        <Button type="submit" disabled={pending}>{pending ? <Spinner /> : null}{pending ? "Saving" : "Save creator"}</Button>
         {creator ? (
-          <Button type="button" variant="outline" className="h-10" onClick={() => start(async () => {
+          <Button type="button" variant="destructive" onClick={() => start(async () => {
             const result = await adminDeleteCreatorAction(creator.id)
             if (!result.ok) setError(result.error)
             else router.push("/admin/creators")
@@ -258,10 +262,10 @@ export function ImportForm() {
         })
       }}
     >
-      <input name="file" type="file" accept=".csv,text/csv" />
+      <input name="file" type="file" accept=".csv,text/csv" className="field cursor-pointer pt-2 text-xs" aria-label="CSV file" />
       {error ? <Notice tone="error">{error}</Notice> : null}
       {message ? <Notice tone="success">{message}</Notice> : null}
-      <Button type="submit" disabled={pending} className="h-10 w-fit">{pending ? "Importing…" : "Import CSV"}</Button>
+      <Button type="submit" className="w-fit" disabled={pending}>{pending ? <Spinner /> : null}{pending ? "Importing" : "Import CSV"}</Button>
     </form>
   )
 }

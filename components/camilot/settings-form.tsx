@@ -2,19 +2,47 @@
 
 import { useActionState } from "react"
 import { updateProfileAction } from "@/lib/actions/settings"
-import { Notice } from "@/components/camilot/bits"
+import { DataList, Field, Notice, Spinner } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
 
-export function SettingsForm({ name, email, company, role, createdAt }: { name: string; email: string; company: string; role: string; createdAt: string }) {
+export function SettingsForm({
+  name,
+  email,
+  company,
+  role,
+  createdAt,
+}: {
+  name: string
+  email: string
+  company: string
+  role: string
+  createdAt: string
+}) {
   const [state, action, pending] = useActionState(updateProfileAction, null)
   return (
-    <form action={action} className="mt-6 grid gap-4">
-      <label className="grid gap-2"><Label>Name</Label><input name="name" defaultValue={name} className="field" /></label>
-      <label className="grid gap-2"><Label>Company</Label><input name="company" defaultValue={company} className="field" /></label>
-      <p className="text-sm text-muted-foreground">Email {email} · {role} · joined {createdAt}</p>
+    <form action={action} className="grid gap-6">
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Field label="Name">
+          <input name="name" defaultValue={name} className="field" />
+        </Field>
+        <Field label="Company">
+          <input name="company" defaultValue={company} className="field" />
+        </Field>
+      </div>
+      <DataList
+        items={[
+          { label: "Email", value: email },
+          { label: "Role", value: role },
+          { label: "Joined", value: createdAt },
+        ]}
+      />
       {state && !state.ok ? <Notice tone="error">{state.error}</Notice> : null}
-      <Button type="submit" disabled={pending} className="h-10 w-fit">{pending ? "Saving…" : "Save"}</Button>
+      <div className="flex items-center gap-3 border-t border-border pt-5">
+        <Button type="submit" disabled={pending}>
+          {pending ? <Spinner /> : null}
+          {pending ? "Saving" : "Save changes"}
+        </Button>
+      </div>
     </form>
   )
 }

@@ -4,20 +4,49 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { forgotPasswordAction, resetPasswordAction } from "@/lib/actions/auth"
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from "@/lib/domain/constants"
 import { createSupabaseBrowser } from "@/lib/supabase/browser"
-import { Notice } from "@/components/camilot/bits"
+import { Field, Notice, Spinner } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 18 18" className="size-4" aria-hidden>
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.71-1.57 2.68-3.89 2.68-6.62Z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.34A9 9 0 0 0 9 18Z"
+      />
+      <path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.97 7.3V4.96H.96a9 9 0 0 0 0 8.1l3.01-2.34Z" />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.96L3.97 7.3C4.68 5.18 6.66 3.58 9 3.58Z"
+      />
+    </svg>
+  )
+}
+
+function Divider() {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="h-px flex-1 bg-border" />
+      <span className="text-xs text-subtle">or use email</span>
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  )
+}
 
 export function GoogleAuthButton({ next }: { next?: string }) {
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4">
       <Button
         type="button"
         variant="outline"
-        className="h-10"
         disabled={pending}
         onClick={() => {
           const supabase = createSupabaseBrowser()
@@ -28,18 +57,21 @@ export function GoogleAuthButton({ next }: { next?: string }) {
           setPending(true)
           setError("")
           const redirectTo = `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`
-          void supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } }).then(({ error: oauthError }) => {
-            if (oauthError) {
-              setPending(false)
-              setError(oauthError.message)
-            }
-          })
+          void supabase.auth
+            .signInWithOAuth({ provider: "google", options: { redirectTo } })
+            .then(({ error: oauthError }) => {
+              if (oauthError) {
+                setPending(false)
+                setError(oauthError.message)
+              }
+            })
         }}
       >
-        {pending ? "Redirecting to Google…" : "Continue with Google"}
+        {pending ? <Spinner /> : <GoogleMark />}
+        {pending ? "Redirecting to Google" : "Continue with Google"}
       </Button>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <p className="text-center text-xs text-muted-foreground">or use email</p>
+      <Divider />
     </div>
   )
 }
@@ -50,7 +82,7 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
   return (
     <form
       method="post"
-      className="grid gap-4"
+      className="grid gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
@@ -66,7 +98,11 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
         void supabase.auth.signInWithPassword({ email, password }).then(({ data, error: signInError }) => {
           if (signInError || !data.session) {
             setPending(false)
-            setFormError(signInError?.message === "Invalid login credentials" ? "Email or password is incorrect." : signInError?.message || "Email or password is incorrect.")
+            setFormError(
+              signInError?.message === "Invalid login credentials"
+                ? "Email or password is incorrect."
+                : signInError?.message || "Email or password is incorrect."
+            )
             return
           }
           const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard"
@@ -76,12 +112,39 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
     >
       {reset ? <Notice tone="success">Password updated. Log in with the new one.</Notice> : null}
       <GoogleAuthButton next={next} />
-      <label className="grid gap-2"><Label>Email</Label><input name="email" type="email" required className="field" autoComplete="email" /></label>
-      <label className="grid gap-2"><Label>Password</Label><input name="password" type="password" required className="field" autoComplete="current-password" /></label>
+      <Field label="Email">
+        <input name="email" type="email" required className="field" autoComplete="email" />
+      </Field>
+      <Field label="Password">
+        <input name="password" type="password" required className="field" autoComplete="current-password" />
+      </Field>
       {formError ? <Notice tone="error">{formError}</Notice> : null}
-      <Button type="submit" disabled={pending} className="h-10">{pending ? "Logging in…" : "Log in"}</Button>
-      <p className="text-sm text-muted-foreground">No account? <Link className="underline" href="/signup">Create one</Link> · <Link className="underline" href="/forgot-password">Reset password</Link></p>
-      <p className="rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">Demo admin: admin@cadence.test · Cadence-Admin-2026</p>
+      <Button type="submit" disabled={pending}>
+        {pending ? <Spinner /> : null}
+        {pending ? "Logging in" : "Log in"}
+      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-[0.8125rem]">
+        <Link
+          className="text-muted-foreground underline decoration-border-strong underline-offset-4 hover:text-foreground"
+          href="/forgot-password"
+        >
+          Forgot password?
+        </Link>
+        <span className="text-muted-foreground">
+          No account?{" "}
+          <Link className="font-medium text-foreground underline decoration-border-strong underline-offset-4" href="/signup">
+            Create one
+          </Link>
+        </span>
+      </div>
+      <div className="rounded-lg border border-border bg-surface-sunken px-4 py-3">
+        <p className="eyebrow">Demo account</p>
+        <p className="mt-1.5 font-mono text-xs leading-5 text-muted-foreground">
+          {ADMIN_EMAIL}
+          <br />
+          {ADMIN_PASSWORD}
+        </p>
+      </div>
     </form>
   )
 }
@@ -92,7 +155,7 @@ export function SignUpForm({ error }: { error?: string }) {
   return (
     <form
       method="post"
-      className="grid gap-4"
+      className="grid gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
@@ -107,28 +170,62 @@ export function SignUpForm({ error }: { error?: string }) {
         }
         setPending(true)
         setFormError("")
-        void supabase.auth.signUp({ email, password, options: { data: { name, company_name: company } } }).then(async ({ data, error: signUpError }) => {
-          if (signUpError) {
-            setPending(false)
-            setFormError(/already registered|already exists/i.test(signUpError.message) ? "An account with that email already exists." : signUpError.message)
-            return
-          }
-          if (!data.session) {
-            window.location.assign("/login?error=" + encodeURIComponent("Confirm your email, then log in. The Supabase account is created."))
-            return
-          }
-          window.location.assign("/dashboard")
-        })
+        void supabase.auth
+          .signUp({ email, password, options: { data: { name, company_name: company } } })
+          .then(async ({ data, error: signUpError }) => {
+            if (signUpError) {
+              setPending(false)
+              setFormError(
+                /already registered|already exists/i.test(signUpError.message)
+                  ? "An account with that email already exists."
+                  : signUpError.message
+              )
+              return
+            }
+            if (!data.session) {
+              window.location.assign(
+                "/login?error=" +
+                  encodeURIComponent("Confirm your email, then log in. The Supabase account is created.")
+              )
+              return
+            }
+            window.location.assign("/dashboard")
+          })
       }}
     >
       <GoogleAuthButton />
-      <label className="grid gap-2"><Label>Your name</Label><input name="name" required className="field" /></label>
-      <label className="grid gap-2"><Label>Work email</Label><input name="email" type="email" required className="field" /></label>
-      <label className="grid gap-2"><Label>Company</Label><input name="company" required className="field" /></label>
-      <label className="grid gap-2"><Label>Password</Label><input name="password" type="password" required minLength={8} className="field" /></label>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Your name">
+          <input name="name" required className="field" autoComplete="name" />
+        </Field>
+        <Field label="Company">
+          <input name="company" required className="field" autoComplete="organization" />
+        </Field>
+      </div>
+      <Field label="Work email">
+        <input name="email" type="email" required className="field" autoComplete="email" />
+      </Field>
+      <Field label="Password" hint="At least 8 characters.">
+        <input
+          name="password"
+          type="password"
+          required
+          minLength={8}
+          className="field"
+          autoComplete="new-password"
+        />
+      </Field>
       {formError ? <Notice tone="error">{formError}</Notice> : null}
-      <Button type="submit" disabled={pending} className="h-10">{pending ? "Creating account…" : "Create account"}</Button>
-      <p className="text-sm text-muted-foreground">Already have an account? <Link className="underline" href="/login">Log in</Link></p>
+      <Button type="submit" disabled={pending}>
+        {pending ? <Spinner /> : null}
+        {pending ? "Creating account" : "Create account"}
+      </Button>
+      <p className="text-[0.8125rem] text-muted-foreground">
+        Already have an account?{" "}
+        <Link className="font-medium text-foreground underline decoration-border-strong underline-offset-4" href="/login">
+          Log in
+        </Link>
+      </p>
     </form>
   )
 }
@@ -137,16 +234,30 @@ export function ForgotForm() {
   const [state, action, pending] = useActionState(forgotPasswordAction, null)
   const resetPath = state && state.ok && "resetPath" in state ? state.resetPath : undefined
   return (
-    <form action={action} className="grid gap-4">
-      <label className="grid gap-2"><Label>Email</Label><input name="email" type="email" required className="field" /></label>
+    <form action={action} className="grid gap-5">
+      <Field label="Email">
+        <input name="email" type="email" required className="field" autoComplete="email" />
+      </Field>
       {state && !state.ok ? <Notice tone="error">{state.error}</Notice> : null}
       {state && state.ok ? (
         <Notice tone="success" title="Reset link">
           {state.message}{" "}
-          {resetPath ? <Link className="underline" href={resetPath}>Open reset page</Link> : null}
+          {resetPath ? (
+            <Link className="underline" href={resetPath}>
+              Open reset page
+            </Link>
+          ) : null}
         </Notice>
       ) : null}
-      <Button type="submit" disabled={pending} className="h-10">{pending ? "Looking up…" : "Send reset link"}</Button>
+      <Button type="submit" disabled={pending}>
+        {pending ? <Spinner /> : null}
+        {pending ? "Looking up" : "Send reset link"}
+      </Button>
+      <p className="text-[0.8125rem] text-muted-foreground">
+        <Link className="underline decoration-border-strong underline-offset-4" href="/login">
+          Back to log in
+        </Link>
+      </p>
     </form>
   )
 }
@@ -177,7 +288,7 @@ export function SupabaseResetForm() {
 
   return (
     <form
-      className="grid gap-4"
+      className="grid gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         const password = String(new FormData(event.currentTarget).get("password") ?? "")
@@ -191,9 +302,22 @@ export function SupabaseResetForm() {
         })
       }}
     >
-      <label className="grid gap-2"><Label>New password</Label><input name="password" type="password" required minLength={8} className="field" disabled={!ready || pending} /></label>
+      <Field label="New password" hint="At least 8 characters.">
+        <input
+          name="password"
+          type="password"
+          required
+          minLength={8}
+          className="field"
+          disabled={!ready || pending}
+          autoComplete="new-password"
+        />
+      </Field>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button type="submit" disabled={!ready || pending} className="h-10">{pending ? "Saving…" : "Update password"}</Button>
+      <Button type="submit" disabled={!ready || pending}>
+        {pending ? <Spinner /> : null}
+        {pending ? "Saving" : "Update password"}
+      </Button>
     </form>
   )
 }
@@ -201,11 +325,16 @@ export function SupabaseResetForm() {
 export function ResetForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState(resetPasswordAction, null)
   return (
-    <form action={action} className="grid gap-4">
+    <form action={action} className="grid gap-5">
       <input type="hidden" name="token" value={token} />
-      <label className="grid gap-2"><Label>New password</Label><input name="password" type="password" required minLength={8} className="field" /></label>
+      <Field label="New password" hint="At least 8 characters.">
+        <input name="password" type="password" required minLength={8} className="field" autoComplete="new-password" />
+      </Field>
       {state && !state.ok ? <Notice tone="error">{state.error}</Notice> : null}
-      <Button type="submit" disabled={pending} className="h-10">{pending ? "Saving…" : "Update password"}</Button>
+      <Button type="submit" disabled={pending}>
+        {pending ? <Spinner /> : null}
+        {pending ? "Saving" : "Update password"}
+      </Button>
     </form>
   )
 }

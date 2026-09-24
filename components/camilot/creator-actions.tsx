@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
+import { BookmarkIcon } from "lucide-react"
 import { activateAction, shortlistAction, toggleSaveAction } from "@/lib/actions/campaigns"
 import { CREDITS_PER_CREATOR } from "@/lib/domain/constants"
 import { Notice } from "@/components/camilot/bits"
@@ -29,24 +30,25 @@ export function CreatorActions({
   return (
     <div className="grid gap-3">
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" className="h-10" disabled={pending} onClick={() => start(async () => { await toggleSaveAction(creatorId, !saved); router.refresh() })}>
-          {saved ? "Saved" : "Save"}
-        </Button>
+      <div className="flex flex-wrap items-center gap-2">
         {campaignId ? (
           <>
-            <Button variant="outline" className="h-10" disabled={pending || relationship === "activated"} onClick={() => start(async () => {
+            <Button disabled={pending || relationship === "activated"} onClick={() => setOpen(true)}>
+              Activate · {CREDITS_PER_CREATOR} credits
+            </Button>
+            <Button variant="outline" disabled={pending || relationship === "activated"} onClick={() => start(async () => {
               const result = await shortlistAction(campaignId, creatorId, relationship !== "shortlisted" && relationship !== "activated")
               if (!result.ok) setError(result.error)
               router.refresh()
             })}>
-              {relationship === "shortlisted" ? "Remove from shortlist" : relationship === "activated" ? "Activated" : "Shortlist"}
-            </Button>
-            <Button className="h-10" disabled={pending || relationship === "activated"} onClick={() => setOpen(true)}>
-              Activate · {CREDITS_PER_CREATOR} credits
+              {relationship === "shortlisted" ? "Remove from shortlist" : relationship === "activated" ? "Activated" : "Add to shortlist"}
             </Button>
           </>
         ) : null}
+        <Button variant="ghost" disabled={pending} onClick={() => start(async () => { await toggleSaveAction(creatorId, !saved); router.refresh() })}>
+          <BookmarkIcon className={saved ? "fill-current text-coral" : undefined} />
+          {saved ? "Saved" : "Save"}
+        </Button>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
