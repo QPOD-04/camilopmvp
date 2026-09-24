@@ -8,8 +8,9 @@ export async function createSupabaseServer() {
   if (!env) return null
   const headerStore = await headers()
   const cookieStore = await cookies()
+  const embedded = cookieStore.get("cadence_embed")?.value === "1"
   return createServerClient(env.url, env.key, {
-    cookieOptions: supabaseCookieOptions(requestIsSecure(headerStore)),
+    cookieOptions: supabaseCookieOptions(requestIsSecure(headerStore), embedded),
     cookies: {
       getAll() {
         return cookieStore.getAll()

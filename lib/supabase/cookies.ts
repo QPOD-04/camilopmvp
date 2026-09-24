@@ -9,11 +9,10 @@ export function requestIsSecure(headerStore: HeaderSource) {
   return proto === "https" || origin.startsWith("https://") || referer.startsWith("https://")
 }
 
-export function supabaseCookieOptions(secure: boolean): CookieOptions {
-  // The preview is a cross-site HTTPS frame, and Chrome drops a Lax cookie
-  // there. A Partitioned Secure cookie is kept for that frame. It has to be
-  // set on the login document itself; a cookie set from fetch() is not sent
-  // on the following navigation, which is what bounced /onboarding to /login.
-  if (secure) return { path: "/", sameSite: "none", secure: true, partitioned: true }
-  return { path: "/", sameSite: "lax", secure: false }
+export function supabaseCookieOptions(secure: boolean, embedded = false): CookieOptions {
+  // A cross-site preview frame only keeps a Partitioned cookie. A normal
+  // visit uses Lax. The browser writes the cookie; the server must refresh
+  // it with the same attributes or the next navigation drops the session.
+  if (embedded) return { path: "/", sameSite: "none", secure: true, partitioned: true }
+  return { path: "/", sameSite: "lax", secure }
 }

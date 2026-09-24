@@ -10,14 +10,40 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 
 export function SignInForm({ next, reset, error }: { next?: string; reset?: boolean; error?: string }) {
+  const [formError, setFormError] = useState(error ?? "")
+  const [pending, setPending] = useState(false)
   return (
-    <form action="/api/auth/login" method="post" className="grid gap-4">
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const form = new FormData(event.currentTarget)
+        const email = String(form.get("email") ?? "").trim()
+        const password = String(form.get("password") ?? "")
+        const supabase = createSupabaseBrowser()
+        if (!supabase) {
+          setFormError("Supabase is not configured.")
+          return
+        }
+        setPending(true)
+        setFormError("")
+        void supabase.auth.signInWithPassword({ email, password }).then(async ({ data, error: signInError }) => {
+          if (signInError || !data.user) {
+            setPending(false)
+            setFormError(signInError?.message === "Invalid login credentials" ? "Email or password is incorrect." : signInError?.message || "Email or password is incorrect.")
+            return
+          }
+          const profile = await supabase.from("users").select("onboarding_complete").eq("id", data.user.id).maybeSingle()
+          const destination = next || (profile.data?.onboarding_complete ? "/dashboard" : "/onboarding")
+          window.location.assign(destination)
+        })
+      }}
+    >
       {reset ? <Notice tone="success">Password updated. Log in with the new one.</Notice> : null}
-      <input type="hidden" name="next" value={next ?? ""} />
-      <label className="grid gap-2"><Label>Email</Label><input name="email" type="email" required className="field" /></label>
-      <label className="grid gap-2"><Label>Password</Label><input name="password" type="password" required className="field" /></label>
-      {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button type="submit" className="h-10">Log in</Button>
+      <label className="grid gap-2"><Label>Email</Label><input name="email" type="email" required className="field" autoComplete="email" /></label>
+      <label className="grid gap-2"><Label>Password</Label><input name="password" type="password" required className="field" autoComplete="current-password" /></label>
+      {formError ? <Notice tone="error">{formError}</Notice> : null}
+      <Button type="submit" disabled={pending} className="h-10">{pending ? "Logging in…" : "Log in"}</Button>
       <p className="text-sm text-muted-foreground">No account? <Link className="underline" href="/signup">Create one</Link> · <Link className="underline" href="/forgot-password">Reset password</Link></p>
       <p className="rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">Local demo admin: admin@cadence.test · Cadence-Admin-2026</p>
     </form>
@@ -25,14 +51,45 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
 }
 
 export function SignUpForm({ error }: { error?: string }) {
+  const [formError, setFormError] = useState(error ?? "")
+  const [pending, setPending] = useState(false)
   return (
-    <form action="/api/auth/signup" method="post" className="grid gap-4">
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const form = new FormData(event.currentTarget)
+        const name = String(form.get("name") ?? "").trim()
+        const email = String(form.get("email") ?? "").trim()
+        const company = String(form.get("company") ?? "").trim()
+        const password = String(form.get("password") ?? "")
+        const supabase = createSupabaseBrowser()
+        if (!supabase) {
+          setFormError("Supabase is not configured.")
+          return
+        }
+        setPending(true)
+        setFormError("")
+        void supabase.auth.signUp({ email, password, options: { data: { name, company_name: company } } }).then(({ data, error: signUpError }) => {
+          if (signUpError) {
+            setPending(false)
+            setFormError(/already registered|already exists/i.test(signUpError.message) ? "An account with that email already exists." : signUpError.message)
+            return
+          }
+          if (!data.session) {
+            window.location.assign("/login?error=" + encodeURIComponent("Confirm your email, then log in. The Supabase account is created."))
+            return
+          }
+          window.location.assign("/onboarding")
+        })
+      }}
+    >
       <label className="grid gap-2"><Label>Your name</Label><input name="name" required className="field" /></label>
       <label className="grid gap-2"><Label>Work email</Label><input name="email" type="email" required className="field" /></label>
       <label className="grid gap-2"><Label>Company</Label><input name="company" required className="field" /></label>
       <label className="grid gap-2"><Label>Password</Label><input name="password" type="password" required minLength={8} className="field" /></label>
-      {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button type="submit" className="h-10">Create account</Button>
+      {formError ? <Notice tone="error">{formError}</Notice> : null}
+      <Button type="submit" disabled={pending} className="h-10">{pending ? "Creating account…" : "Create account"}</Button>
       <p className="text-sm text-muted-foreground">Already have an account? <Link className="underline" href="/login">Log in</Link></p>
     </form>
   )

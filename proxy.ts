@@ -23,7 +23,7 @@ export async function proxy(request: NextRequest) {
 
   try {
     const supabase = createServerClient(env.url, env.key, {
-      cookieOptions: supabaseCookieOptions(requestIsSecure(request.headers)),
+      cookieOptions: supabaseCookieOptions(requestIsSecure(request.headers), request.cookies.get("cadence_embed")?.value === "1"),
       cookies: {
         getAll() {
           return request.cookies.getAll()
