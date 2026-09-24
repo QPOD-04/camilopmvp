@@ -17,12 +17,6 @@ export function assertFormOrigin(request: Request) {
   }
   const host = request.headers.get("host") ?? ""
   const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ?? ""
-  const allowed =
-    originHost === host ||
-    (forwarded !== "" && originHost === forwarded) ||
-    originHost.startsWith("localhost:") ||
-    originHost.startsWith("127.0.0.1:") ||
-    originHost.endsWith(".agent.cvm.dev") ||
-    originHost.endsWith(".cursorvm.com")
+  const allowed = originHost === host || (forwarded !== "" && originHost === forwarded)
   if (!allowed) throw new AppError("Submit the form from the Cadence page.")
 }
