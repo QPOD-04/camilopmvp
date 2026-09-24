@@ -61,10 +61,10 @@ function seed(db: Database) {
     const now = new Date()
     const user: User = {
       id: "user_admin",
-      name: "Cadence Admin",
+      name: "Camilot Admin",
       email: ADMIN_EMAIL,
       passwordHash: hashSync(ADMIN_PASSWORD, 10),
-      companyName: "Cadence",
+      companyName: "Camilot",
       role: "admin",
       createdAt: now.toISOString(),
       onboardingComplete: true,

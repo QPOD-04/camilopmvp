@@ -51,7 +51,7 @@ async function analyzeBrand(formData: FormData) {
     try {
       const url = assertPublicHttpUrl(websiteUrl)
       const response = await fetch(url, {
-        headers: { "User-Agent": "CadenceBrandBot/0.1" },
+        headers: { "User-Agent": "CamilotBrandBot/0.1" },
         signal: AbortSignal.timeout(8000),
         redirect: "follow",
       })

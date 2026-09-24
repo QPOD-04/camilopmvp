@@ -13,7 +13,7 @@ import {
   LANGUAGES,
 } from "@/lib/domain/constants"
 import type { Audience, Brand, Campaign, CampaignTiming, Currency } from "@/lib/domain/types"
-import { Chips, Notice, SingleChips } from "@/components/cadence/bits"
+import { Chips, Notice, SingleChips } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -223,7 +223,7 @@ export function CampaignWizard({ campaign, brand }: { campaign: Campaign; brand:
               <span className="text-xs text-muted-foreground">This is a constraint. If it fights the budget, the strategy will say so.</span>
             </label>
           ) : (
-            <p className="text-sm text-muted-foreground">Cadence will size the roster from the budget and the goal, then explain the mix.</p>
+            <p className="text-sm text-muted-foreground">Camilot will size the roster from the budget and the goal, then explain the mix.</p>
           )}
         </section>
       ) : null}

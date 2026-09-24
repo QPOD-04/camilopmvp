@@ -8,7 +8,7 @@ export async function ensureProfile(supabase: SupabaseClient, authUser: User) {
   if (existing.data) return existing.data
 
   const metadata = authUser.user_metadata ?? {}
-  const name = String(metadata.name || authUser.email?.split("@")[0] || "Cadence user")
+  const name = String(metadata.name || authUser.email?.split("@")[0] || "Camilot user")
   const companyName = String(metadata.company_name || metadata.companyName || "")
   const created = await supabase
     .from("users")

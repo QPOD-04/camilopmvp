@@ -14,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     return (
       <div className="mx-auto max-w-lg rounded-3xl border border-border bg-card p-8">
         <h1 className="text-4xl">Admin only</h1>
-        <p className="mt-3 text-sm text-muted-foreground">This workspace is for Cadence operators. Brand accounts cannot open it.</p>
+        <p className="mt-3 text-sm text-muted-foreground">This workspace is for Camilot operators. Brand accounts cannot open it.</p>
         <a href="/dashboard" className="mt-4 inline-block text-sm underline">Back to dashboard</a>
       </div>
     )

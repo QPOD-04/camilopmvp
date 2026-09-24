@@ -4,7 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { activateAction, shortlistAction, toggleSaveAction } from "@/lib/actions/campaigns"
 import { CREDITS_PER_CREATOR } from "@/lib/domain/constants"
-import { Notice } from "@/components/cadence/bits"
+import { Notice } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 

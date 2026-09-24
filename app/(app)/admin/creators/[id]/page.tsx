@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { adminCreator } from "@/lib/db/queries"
-import { CreatorForm } from "@/components/cadence/admin-tools"
+import { CreatorForm } from "@/components/camilot/admin-tools"
 
 export default async function EditCreatorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

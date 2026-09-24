@@ -1,5 +1,6 @@
 import Link from "next/link"
-import { Logo } from "@/components/cadence/logo"
+import { Logo } from "@/components/camilot/logo"
+import { APP_NAME, APP_POSITIONING } from "@/lib/domain/constants"
 
 export function SiteHeader() {
   return (
@@ -31,13 +32,16 @@ export function SiteFooter() {
         <div>
           <Logo />
           <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-            Influencer marketing strategy, creator shortlists, and a path to a first video within seven days of approval.
+            {APP_POSITIONING} Influencer marketing strategy, creator shortlists, and a path to a first video within seven days of approval.
           </p>
         </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          {LEGAL.map(([href, label]) => (
-            <Link key={href} href={href} className="text-muted-foreground underline-offset-4 hover:underline">{label}</Link>
-          ))}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            {LEGAL.map(([href, label]) => (
+              <Link key={href} href={href} className="text-muted-foreground underline-offset-4 hover:underline">{label}</Link>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} {APP_NAME}</p>
         </div>
       </div>
     </footer>

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
-import { Logo } from "@/components/cadence/logo"
-import { SignUpForm } from "@/components/cadence/auth-forms"
+import { Logo } from "@/components/camilot/logo"
+import { SignUpForm } from "@/components/camilot/auth-forms"
 
 export const metadata = { title: "Create account" }
 

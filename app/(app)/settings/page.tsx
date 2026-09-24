@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth"
 import { formatDate } from "@/lib/format"
-import { SettingsForm } from "@/components/cadence/settings-form"
+import { SettingsForm } from "@/components/camilot/settings-form"
 
 export const metadata = { title: "Settings" }
 

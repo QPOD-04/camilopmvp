@@ -1,8 +1,8 @@
 import { requireUser } from "@/lib/auth"
-import { goalLabel } from "@/lib/domain/constants"
+import { APP_PROMISE, goalLabel } from "@/lib/domain/constants"
 import { dashboardData } from "@/lib/db/queries"
 import { formatDate, formatMoney } from "@/lib/format"
-import { EmptyState, Notice } from "@/components/cadence/bits"
+import { EmptyState, Notice } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 
 const STATUS: Record<string, string> = {
@@ -25,6 +25,7 @@ export default async function DashboardPage() {
         <div>
           <p className="text-sm text-muted-foreground">Good to see you, {user.name.split(" ")[0]}</p>
           <h1 className="text-4xl md:text-5xl">Campaigns</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{APP_PROMISE}</p>
         </div>
         <Button nativeButton={false} className="h-10 px-4" render={<a href={data.brand ? "/campaigns/new" : "/onboarding"} />}>
           Create campaign
@@ -55,7 +56,7 @@ export default async function DashboardPage() {
       {data.campaigns.length === 0 ? (
         <EmptyState
           title="No campaigns yet"
-          body="Start with the product, the goal, and the budget. Cadence writes the influencer plan before you look at a single creator."
+          body="Start with the product, the goal, and the budget. Camilot writes the influencer plan before you look at a single creator."
           action={<Button nativeButton={false} className="h-10" render={<a href={data.brand ? "/campaigns/new" : "/onboarding"} />}>Create campaign</Button>}
         />
       ) : (

@@ -2,7 +2,7 @@ import { chromium } from "playwright"
 import fs from "fs"
 
 const base = "http://127.0.0.1:43123"
-const shots = "/tmp/cadence-shots"
+const shots = "/tmp/camilot-shots"
 fs.mkdirSync(shots, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 

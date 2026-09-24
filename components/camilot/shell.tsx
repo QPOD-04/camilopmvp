@@ -5,7 +5,7 @@ import { useState } from "react"
 import { CREDITS_PER_CREATOR } from "@/lib/domain/constants"
 import type { User } from "@/lib/domain/types"
 import { daysUntil } from "@/lib/format"
-import { Logo } from "@/components/cadence/logo"
+import { Logo } from "@/components/camilot/logo"
 import { createSupabaseBrowser } from "@/lib/supabase/browser"
 import { Button } from "@/components/ui/button"
 

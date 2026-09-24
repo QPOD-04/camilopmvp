@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { generateStrategyAction, saveCampaignAction } from "@/lib/actions/campaigns"
 import { AGE_RANGES, COUNTRIES, GOALS } from "@/lib/domain/constants"
 import type { Campaign, Currency } from "@/lib/domain/types"
-import { Chips, Notice, ShareBar } from "@/components/cadence/bits"
+import { Chips, Notice, ShareBar } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 
@@ -51,7 +51,7 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
 
       {strategy.fellBackToMock ? (
         <Notice tone="warning" title="The external model did not return a usable plan">
-          This version was written by Cadence&apos;s built-in planner so you still have a complete strategy.
+          This version was written by Camilot&apos;s built-in planner so you still have a complete strategy.
         </Notice>
       ) : null}
 

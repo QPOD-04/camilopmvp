@@ -51,42 +51,45 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Camilot palette. --paper, --copper and --pine are the three brand slots the
+   UI reaches for by name: paper is the page, copper is the logo's warm coral,
+   pine is the logo's blue. */
 :root {
-  --paper: oklch(0.962 0.014 95);
-  --copper: oklch(0.58 0.15 42);
-  --pine: oklch(0.36 0.05 168);
-  --background: oklch(0.962 0.014 95);
-  --foreground: oklch(0.27 0.028 168);
-  --card: oklch(0.985 0.008 95);
-  --card-foreground: oklch(0.27 0.028 168);
-  --popover: oklch(0.985 0.008 95);
-  --popover-foreground: oklch(0.27 0.028 168);
-  --primary: oklch(0.32 0.046 168);
-  --primary-foreground: oklch(0.97 0.01 95);
-  --secondary: oklch(0.93 0.016 95);
-  --secondary-foreground: oklch(0.3 0.03 168);
-  --muted: oklch(0.935 0.014 95);
-  --muted-foreground: oklch(0.48 0.02 168);
-  --accent: oklch(0.94 0.03 70);
-  --accent-foreground: oklch(0.32 0.05 45);
-  --destructive: oklch(0.55 0.18 28);
-  --border: oklch(0.87 0.018 85);
-  --input: oklch(0.87 0.018 85);
-  --ring: oklch(0.5 0.05 168);
-  --chart-1: oklch(0.36 0.05 168);
-  --chart-2: oklch(0.58 0.15 42);
-  --chart-3: oklch(0.45 0.04 168);
-  --chart-4: oklch(0.72 0.08 80);
-  --chart-5: oklch(0.3 0.03 168);
+  --paper: oklch(0.98 0.005 275);
+  --copper: oklch(0.68 0.186 36.2);
+  --pine: oklch(0.548 0.251 273.6);
+  --background: oklch(0.98 0.005 275);
+  --foreground: oklch(0.29 0.137 275.7);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.29 0.137 275.7);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.29 0.137 275.7);
+  --primary: oklch(0.29 0.137 275.7);
+  --primary-foreground: oklch(0.989 0.004 286.3);
+  --secondary: oklch(0.953 0.012 276.1);
+  --secondary-foreground: oklch(0.29 0.137 275.7);
+  --muted: oklch(0.965 0.01 273.4);
+  --muted-foreground: oklch(0.524 0.055 279.2);
+  --accent: oklch(0.958 0.022 45.6);
+  --accent-foreground: oklch(0.514 0.142 38.9);
+  --destructive: oklch(0.577 0.215 27.3);
+  --border: oklch(0.925 0.017 271.2);
+  --input: oklch(0.925 0.017 271.2);
+  --ring: oklch(0.548 0.251 273.6);
+  --chart-1: oklch(0.29 0.137 275.7);
+  --chart-2: oklch(0.68 0.186 36.2);
+  --chart-3: oklch(0.548 0.251 273.6);
+  --chart-4: oklch(0.537 0.164 338.7);
+  --chart-5: oklch(0.466 0.161 316.7);
   --radius: 0.8rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.29 0.137 275.7);
+  --sidebar-primary: oklch(0.29 0.137 275.7);
+  --sidebar-primary-foreground: oklch(0.989 0.004 286.3);
+  --sidebar-accent: oklch(0.965 0.01 273.4);
+  --sidebar-accent-foreground: oklch(0.29 0.137 275.7);
+  --sidebar-border: oklch(0.925 0.017 271.2);
+  --sidebar-ring: oklch(0.548 0.251 273.6);
 }
 
 .dark {

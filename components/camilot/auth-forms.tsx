@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { forgotPasswordAction, resetPasswordAction } from "@/lib/actions/auth"
 import { createSupabaseBrowser } from "@/lib/supabase/browser"
-import { Notice } from "@/components/cadence/bits"
+import { Notice } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/auth"
 import { campaignDetail } from "@/lib/db/queries"
-import { StrategyView } from "@/components/cadence/strategy-view"
+import { StrategyView } from "@/components/camilot/strategy-view"
 
 export const metadata = { title: "Strategy" }
 

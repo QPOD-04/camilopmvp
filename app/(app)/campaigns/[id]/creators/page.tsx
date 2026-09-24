@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/auth"
 import { creditAccount, campaignDetail } from "@/lib/db/queries"
-import { CreatorBrowser } from "@/components/cadence/creator-browser"
+import { CreatorBrowser } from "@/components/camilot/creator-browser"
 
 export const metadata = { title: "Creators" }
 

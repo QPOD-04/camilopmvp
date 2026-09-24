@@ -260,7 +260,7 @@ export function validateCampaign(campaign: Campaign) {
   if (!campaign.budget || campaign.budget <= 0) return "Enter a budget greater than zero."
   if (campaign.creatorCountMode === "specified") {
     const count = campaign.requestedCreatorCount ?? 0
-    if (count < 1 || count > 50) return "Enter a creator count between 1 and 50, or ask Cadence to recommend one."
+    if (count < 1 || count > 50) return "Enter a creator count between 1 and 50, or ask Camilot to recommend one."
   }
   if (!campaign.timing.durationWeeks || campaign.timing.durationWeeks < 1) return "Choose a campaign duration."
   return null

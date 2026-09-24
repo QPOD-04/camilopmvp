@@ -1,4 +1,4 @@
-import { CreatorForm } from "@/components/cadence/admin-tools"
+import { CreatorForm } from "@/components/camilot/admin-tools"
 
 export const metadata = { title: "Add creator" }
 

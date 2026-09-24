@@ -8,15 +8,15 @@ export function formErrorPath(path: string, error: unknown, extra?: Record<strin
 
 export function assertFormOrigin(request: Request) {
   const origin = request.headers.get("origin")
-  if (!origin) throw new AppError("Submit the form from the Cadence page.")
+  if (!origin) throw new AppError("Submit the form from the Camilot page.")
   let originHost = ""
   try {
     originHost = new URL(origin).host
   } catch {
-    throw new AppError("Submit the form from the Cadence page.")
+    throw new AppError("Submit the form from the Camilot page.")
   }
   const host = request.headers.get("host") ?? ""
   const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ?? ""
   const allowed = originHost === host || (forwarded !== "" && originHost === forwarded)
-  if (!allowed) throw new AppError("Submit the form from the Cadence page.")
+  if (!allowed) throw new AppError("Submit the form from the Camilot page.")
 }

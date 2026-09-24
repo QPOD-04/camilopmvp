@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth"
 import { goalLabel } from "@/lib/domain/constants"
 import { campaignList } from "@/lib/db/queries"
 import { formatMoney } from "@/lib/format"
-import { EmptyState } from "@/components/cadence/bits"
+import { EmptyState } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 
 export const metadata = { title: "Campaigns" }

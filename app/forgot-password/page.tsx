@@ -1,5 +1,5 @@
-import { Logo } from "@/components/cadence/logo"
-import { ForgotForm } from "@/components/cadence/auth-forms"
+import { Logo } from "@/components/camilot/logo"
+import { ForgotForm } from "@/components/camilot/auth-forms"
 
 export const metadata = { title: "Reset password" }
 

@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth"
 import { adminCreators, adminNotesFor, campaignDetail } from "@/lib/db/queries"
 import { goalLabel } from "@/lib/domain/constants"
 import { formatMoney } from "@/lib/format"
-import { AssignCreator, NoteForm, PublishButton } from "@/components/cadence/admin-tools"
+import { AssignCreator, NoteForm, PublishButton } from "@/components/camilot/admin-tools"
 
 export default async function AdminCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

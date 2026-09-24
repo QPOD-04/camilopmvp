@@ -1,6 +1,6 @@
 import { adminRequests } from "@/lib/db/queries"
 import { formatDate, formatMoney } from "@/lib/format"
-import { NoteForm, RequestStatusForm } from "@/components/cadence/admin-tools"
+import { NoteForm, RequestStatusForm } from "@/components/camilot/admin-tools"
 
 export const metadata = { title: "Managed requests" }
 

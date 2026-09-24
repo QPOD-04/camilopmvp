@@ -7,8 +7,8 @@ import { WORKFLOW_STATUSES, goalLabel } from "@/lib/domain/constants"
 import type { Campaign, ManagedRequest, WorkflowStatus } from "@/lib/domain/types"
 import type { LinkedCreator } from "@/lib/db/records"
 import { formatDate, formatMoney, platformLabel } from "@/lib/format"
-import { CreatorAvatar } from "@/components/cadence/avatar"
-import { Notice } from "@/components/cadence/bits"
+import { CreatorAvatar } from "@/components/camilot/avatar"
+import { Notice } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -82,7 +82,7 @@ export function Workspace({
         <section className="grid gap-3 md:grid-cols-2">
           <article className="rounded-3xl border border-border bg-card p-5">
             <h2 className="text-3xl">Self-serve</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">You choose creators, you handle communication, and you manage execution. Cadence keeps the strategy, the shortlist, and the status workflow.</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">You choose creators, you handle communication, and you manage execution. Camilot keeps the strategy, the shortlist, and the status workflow.</p>
             <Button className="mt-4 h-10" disabled={pending} onClick={() => start(async () => { await modeAction(campaign.id, "self_serve"); router.refresh() })}>Run it yourself</Button>
           </article>
           <article className="rounded-3xl border border-border bg-card p-5">

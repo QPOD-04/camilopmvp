@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { SiteFooter, SiteHeader } from "@/components/marketing/frame"
-import { CreatorAvatar } from "@/components/cadence/avatar"
+import { CreatorAvatar } from "@/components/camilot/avatar"
+import { APP_NAME, APP_POSITIONING, APP_PROMISE } from "@/lib/domain/constants"
 
 const STEPS = [
   ["01", "Tell us the product", "A site, a document, or a short description. You edit the brand profile before anything is used."],
@@ -10,7 +11,7 @@ const STEPS = [
 ]
 
 const FAQ = [
-  ["Is this a creator marketplace?", "No. Cadence starts from your product and objective, writes a strategy, then recommends creators who fit that plan. It is not a directory you browse at random, and it is not a recruitment product."],
+  ["Is this a creator marketplace?", "No. Camilot starts from your product and objective, writes a strategy, then recommends creators who fit that plan. It is not a directory you browse at random, and it is not a recruitment product."],
   ["Does the first video really go live in 7 days?", "The target is seven days from shortlist approval to the first video, if creators reply and you approve content in time. It is a planning target, not a guarantee."],
   ["What do credits pay for?", "Browsing, search, profiles, and the strategy are free. Activating a creator costs 10 credits. New accounts start with 100, which resets every 30 days. Unused credits expire."],
   ["Can someone else run the campaign?", "Yes. After you activate creators you can stay self-serve, or request an influencer marketing specialist. That request is a lead for the team. It is not a checkout."],
@@ -25,12 +26,12 @@ export default function HomePage() {
       <main>
         <section className="mx-auto grid max-w-6xl items-end gap-10 px-5 pt-8 pb-16 md:grid-cols-[1.1fr_0.9fr] md:pt-16">
           <div>
-            <p className="text-sm tracking-wide text-copper uppercase">Influencer marketing</p>
+            <p className="text-sm tracking-wide text-copper uppercase">{APP_POSITIONING}</p>
             <h1 className="mt-4 max-w-xl text-5xl leading-[0.95] md:text-7xl">
-              Tell us the product, the goal, and the budget.
+              {APP_PROMISE}
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">
-              Cadence writes the influencer strategy, recommends creators who fit it, and plans a first video within 7 days of shortlist approval.
+              {APP_NAME} writes the influencer strategy, recommends creators who fit it, and plans a first video within 7 days of shortlist approval.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/signup" className="rounded-full bg-primary px-5 py-3 text-sm text-primary-foreground">Start a campaign</Link>
@@ -130,7 +131,7 @@ export default function HomePage() {
         <section id="modes" className="mx-auto grid max-w-6xl gap-4 px-5 py-16 md:grid-cols-2">
           <article className="rounded-3xl border border-border bg-card p-6">
             <h2 className="text-4xl">Self-serve</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">You choose the creators, you handle the conversation, and you manage the posts. Cadence holds the strategy and the workflow.</p>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">You choose the creators, you handle the conversation, and you manage the posts. {APP_NAME} holds the strategy and the workflow.</p>
           </article>
           <article className="rounded-3xl border border-border bg-card p-6">
             <h2 className="text-4xl">Managed</h2>

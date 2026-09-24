@@ -1,7 +1,7 @@
 import { headers } from "next/headers"
 import { requireUser } from "@/lib/auth"
 import { creditAccount } from "@/lib/db/queries"
-import { AppShell } from "@/components/cadence/shell"
+import { AppShell } from "@/components/camilot/shell"
 
 export const dynamic = "force-dynamic"
 

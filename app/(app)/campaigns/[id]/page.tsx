@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/auth"
 import { campaignDetail } from "@/lib/db/queries"
-import { Workspace } from "@/components/cadence/workspace"
+import { Workspace } from "@/components/camilot/workspace"
 
 export const metadata = { title: "Workspace" }
 

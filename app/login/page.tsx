@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 import { getCurrentUser, safeNextPath } from "@/lib/auth"
-import { Logo } from "@/components/cadence/logo"
-import { SignInForm } from "@/components/cadence/auth-forms"
+import { Logo } from "@/components/camilot/logo"
+import { SignInForm } from "@/components/camilot/auth-forms"
 
 export const metadata = { title: "Log in" }
 

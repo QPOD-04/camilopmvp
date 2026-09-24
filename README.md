@@ -1,6 +1,6 @@
-# Cadence
+# Camilot
 
-Cadence is an influencer marketing platform. A brand describes a product, a goal, an audience, a market, and a budget. Cadence writes a strategy the way a specialist would, recommends creators from the database, and tracks the path from shortlist approval to a first video.
+Camilot is your AI-powered influencer marketing team. Tell it what you want to achieve and it handles the rest: a brand describes a product, a goal, an audience, a market, and a budget, and Camilot writes a strategy the way a specialist would, recommends creators from the database, and tracks the path from shortlist approval to a first video.
 
 The planning target is a first campaign video within 7 days of shortlist approval. That depends on creator replies and brand approvals. It is not a performance guarantee.
 

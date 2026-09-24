@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth"
 import { CREDITS_PER_CREATOR } from "@/lib/domain/constants"
 import { creditSummary } from "@/lib/db/queries"
 import { daysUntil, formatDateTime } from "@/lib/format"
-import { Notice } from "@/components/cadence/bits"
+import { Notice } from "@/components/camilot/bits"
 
 const REASONS: Record<string, string> = {
   signup_grant: "Opening allowance",

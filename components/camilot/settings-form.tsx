@@ -2,7 +2,7 @@
 
 import { useActionState } from "react"
 import { updateProfileAction } from "@/lib/actions/settings"
-import { Notice } from "@/components/cadence/bits"
+import { Notice } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 

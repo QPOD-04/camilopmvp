@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth"
 import { brandFor } from "@/lib/db/queries"
-import { OnboardingForm } from "@/components/cadence/onboarding-form"
+import { OnboardingForm } from "@/components/camilot/onboarding-form"
 
 export const metadata = { title: "Brand" }
 

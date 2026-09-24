@@ -1,5 +1,5 @@
-import { Logo } from "@/components/cadence/logo"
-import { SupabaseResetForm } from "@/components/cadence/auth-forms"
+import { Logo } from "@/components/camilot/logo"
+import { SupabaseResetForm } from "@/components/camilot/auth-forms"
 
 export const metadata = { title: "Choose a new password" }
 

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/auth"
 import { campaignDetail } from "@/lib/db/queries"
-import { CampaignWizard } from "@/components/cadence/wizard"
+import { CampaignWizard } from "@/components/camilot/wizard"
 
 export const metadata = { title: "Campaign brief" }
 

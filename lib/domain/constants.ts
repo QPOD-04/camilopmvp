@@ -1,6 +1,8 @@
 import type { CreatorTier, WorkflowStatus } from "./types"
 
-export const APP_NAME = "Cadence"
+export const APP_NAME = "Camilot"
+export const APP_POSITIONING = "Your AI-powered influencer marketing team."
+export const APP_PROMISE = "Tell us what you want to achieve. We'll handle the rest."
 
 export const CREDITS_PER_CREATOR = 10
 export const FREE_MONTHLY_CREDITS = 100

@@ -1,6 +1,6 @@
 import { adminUsers } from "@/lib/db/queries"
 import { formatDate } from "@/lib/format"
-import { ExpireCreditsButton } from "@/components/cadence/admin-tools"
+import { ExpireCreditsButton } from "@/components/camilot/admin-tools"
 
 export const metadata = { title: "Admin users" }
 

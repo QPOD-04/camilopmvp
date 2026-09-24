@@ -2,9 +2,9 @@ import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/auth"
 import { creditAccount, creatorProfile } from "@/lib/db/queries"
 import { formatDate, formatFollowers, formatMoney, formatPercent, platformLabel } from "@/lib/format"
-import { CreatorActions } from "@/components/cadence/creator-actions"
-import { CreatorAvatar } from "@/components/cadence/avatar"
-import { Notice } from "@/components/cadence/bits"
+import { CreatorActions } from "@/components/camilot/creator-actions"
+import { CreatorAvatar } from "@/components/camilot/avatar"
+import { Notice } from "@/components/camilot/bits"
 import { Badge } from "@/components/ui/badge"
 
 export default async function CreatorPage({

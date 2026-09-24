@@ -14,7 +14,7 @@ import {
 } from "@/lib/actions/campaigns"
 import { parseCreatorCsv } from "@/lib/creators/csv"
 import type { CreatorInput, CreatorView, ManagedStatus } from "@/lib/domain/types"
-import { Notice } from "@/components/cadence/bits"
+import { Notice } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
