@@ -44,6 +44,18 @@ Change that password before any shared deployment.
 
 Copy `.env.example` to `.env.local` if you add provider keys. Do not commit secrets.
 
+## Design system
+
+Every colour, radius, and shadow in the product resolves to a token declared in `app/globals.css`. Build UI from those tokens rather than literal Tailwind colours so a palette change stays a one-file edit.
+
+- **Neutrals** are navy-tinted (hue 272), not grey: `background`, `surface`, `surface-sunken`, `card`, `foreground`, `muted-foreground`, `subtle`, `border`, `border-strong`, `input`.
+- **Brand** is `ink` (the navy that carries primary buttons and dark panels), `coral` (the sparing accent), and `cobalt` (the logo blue, also the focus ring). Each accent has a `-soft` background and an `-ink` text pair.
+- **Status** colours follow the same triple: `success`, `warning`, `destructive`, `info`, each with `-soft` and `-ink`.
+- **Type** is Instrument Sans for body, Outfit for headings and metrics (`font-display`), and Geist Mono for eyebrow labels and tabular figures. The `.eyebrow`, `.metric`, and `.num` component classes cover those cases.
+- **Form controls** share the `.field` class so raw `<input>`, `<textarea>`, and `<select>` elements match the `Input`/`Textarea` primitives exactly.
+
+`components/ui` holds the generic primitives (button, input, textarea, select, checkbox, badge, card, dialog, dropdown, table, tabs, tooltip). `components/camilot/bits.tsx` holds the product-level primitives: `PageHeader`, `Section`, `Panel`, `Metric`/`MetricRail`, `DataList`, `ShareBar`, `Meter`, `Disclosure`, `Field`, `Chips`, `SegmentedControl`, `Notice`, `EmptyState`, `Skeleton`, and `Spinner`. Prefer `Section` and `MetricRail` over wrapping each block in its own card.
+
 ## Checks
 
 ```bash

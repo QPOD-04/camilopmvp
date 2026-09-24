@@ -10,15 +10,15 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     const supabase = createSupabaseBrowser()
-    if (!supabase) {
-      setError("Supabase is not configured.")
-      return
-    }
     const url = new URL(window.location.href)
     const next = url.searchParams.get("next")
     const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard"
     const code = url.searchParams.get("code")
     void (async () => {
+      if (!supabase) {
+        setError("Supabase is not configured.")
+        return
+      }
       if (code) {
         const exchanged = await supabase.auth.exchangeCodeForSession(code)
         if (exchanged.error) {

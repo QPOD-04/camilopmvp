@@ -170,10 +170,6 @@ export function AppShell({
   const remainingPercent = allowance > 0 ? Math.round((balance / allowance) * 100) : 0
 
   useEffect(() => {
-    setOpen(false)
-  }, [pathname])
-
-  useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false)
