@@ -66,7 +66,8 @@ export async function getCurrentUser() {
   if (await supabaseReady()) {
     const supabase = await createSupabaseServer()
     if (!supabase) return null
-    const { data, error } = await supabase.auth.getUser()
+    const access = (await cookies()).get("cadence_access")?.value
+    const { data, error } = access ? await supabase.auth.getUser(access) : await supabase.auth.getUser()
     if (error || !data.user) return null
     const profile = await ensureProfile(supabase, data.user)
     return toPublicUser(profileUser(profile as Record<string, unknown>))

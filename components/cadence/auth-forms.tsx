@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { forgotPasswordAction, resetPasswordAction } from "@/lib/actions/auth"
-import { createSupabaseBrowser } from "@/lib/supabase/browser"
+import { createSupabaseBrowser, stampSessionCookie } from "@/lib/supabase/browser"
 import { Notice } from "@/components/cadence/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -68,8 +68,8 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
             setFormError(signInError?.message === "Invalid login credentials" ? "Email or password is incorrect." : signInError?.message || "Email or password is incorrect.")
             return
           }
-          const profile = await supabase.from("users").select("onboarding_complete").eq("id", data.user.id).maybeSingle()
-          const destination = next || (profile.data?.onboarding_complete ? "/dashboard" : "/onboarding")
+          if (data.session?.access_token) stampSessionCookie(data.session.access_token)
+          const destination = next || "/dashboard"
           window.location.assign(destination)
         })
       }}
@@ -81,7 +81,7 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
       {formError ? <Notice tone="error">{formError}</Notice> : null}
       <Button type="submit" disabled={pending} className="h-10">{pending ? "Logging in…" : "Log in"}</Button>
       <p className="text-sm text-muted-foreground">No account? <Link className="underline" href="/signup">Create one</Link> · <Link className="underline" href="/forgot-password">Reset password</Link></p>
-      <p className="rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">Local demo admin: admin@cadence.test · Cadence-Admin-2026</p>
+      <p className="rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground">Demo admin: admin@cadence.test · Cadence-Admin-2026</p>
     </form>
   )
 }
@@ -116,7 +116,8 @@ export function SignUpForm({ error }: { error?: string }) {
             window.location.assign("/login?error=" + encodeURIComponent("Confirm your email, then log in. The Supabase account is created."))
             return
           }
-          window.location.assign("/onboarding")
+          stampSessionCookie(data.session.access_token)
+          window.location.assign("/dashboard")
         })
       }}
     >

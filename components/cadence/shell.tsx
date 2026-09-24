@@ -1,12 +1,12 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { CREDITS_PER_CREATOR } from "@/lib/domain/constants"
 import type { User } from "@/lib/domain/types"
 import { daysUntil } from "@/lib/format"
 import { Logo } from "@/components/cadence/logo"
-import { createSupabaseBrowser } from "@/lib/supabase/browser"
+import { clearSessionCookie, createSupabaseBrowser, keepSession } from "@/lib/supabase/browser"
 import { Button } from "@/components/ui/button"
 
 type SessionUser = Omit<User, "passwordHash">
@@ -32,6 +32,13 @@ export function AppShell({
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const supabase = createSupabaseBrowser()
+    if (!supabase) return
+    void keepSession(supabase)
+    const timer = window.setInterval(() => void keepSession(supabase), 10 * 60 * 1000)
+    return () => window.clearInterval(timer)
+  }, [])
   const links = user.role === "admin" ? [...LINKS, { href: "/admin", label: "Admin" }] : LINKS
   const creatorsLeft = Math.floor(balance / CREDITS_PER_CREATOR)
 
@@ -71,6 +78,7 @@ export function AppShell({
               onClick={() => {
                 const supabase = createSupabaseBrowser()
                 void (supabase ? supabase.auth.signOut() : Promise.resolve()).then(() => {
+                  clearSessionCookie()
                   window.location.assign("/login")
                 })
               }}

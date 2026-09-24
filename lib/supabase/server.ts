@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js"
 import { createServerClient } from "@supabase/ssr"
 import { cookies, headers } from "next/headers"
 import { requestIsSecure, supabaseCookieOptions } from "@/lib/supabase/cookies"
@@ -6,11 +7,17 @@ import { supabasePublicEnv } from "@/lib/supabase/env"
 export async function createSupabaseServer() {
   const env = supabasePublicEnv()
   if (!env) return null
-  const headerStore = await headers()
   const cookieStore = await cookies()
-  const embedded = cookieStore.get("cadence_embed")?.value === "1"
+  const access = cookieStore.get("cadence_access")?.value
+  if (access) {
+    return createClient(env.url, env.key, {
+      global: { headers: { Authorization: `Bearer ${access}` } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    })
+  }
+  const headerStore = await headers()
   return createServerClient(env.url, env.key, {
-    cookieOptions: supabaseCookieOptions(requestIsSecure(headerStore), embedded),
+    cookieOptions: supabaseCookieOptions(requestIsSecure(headerStore), cookieStore.get("cadence_embed")?.value === "1"),
     cookies: {
       getAll() {
         return cookieStore.getAll()

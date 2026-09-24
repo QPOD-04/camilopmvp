@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { createSupabaseBrowser } from "@/lib/supabase/browser"
+import { createSupabaseBrowser, stampSessionCookie } from "@/lib/supabase/browser"
 
 export default function AuthCallbackPage() {
   const [error, setError] = useState("")
@@ -29,8 +29,8 @@ export default function AuthCallbackPage() {
         setError("Google did not return a session. Try again from the login page.")
         return
       }
-      const profile = await supabase.from("users").select("onboarding_complete").eq("id", data.session.user.id).maybeSingle()
-      window.location.replace(profile.data?.onboarding_complete ? destination : "/onboarding")
+      stampSessionCookie(data.session.access_token)
+      window.location.replace(destination)
     })()
   }, [])
 
