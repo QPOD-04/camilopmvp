@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Instrument_Sans, Instrument_Serif } from "next/font/google";
+import { Geist_Mono, Instrument_Sans, Outfit } from "next/font/google";
 import { APP_NAME, APP_POSITIONING, APP_PROMISE } from "@/lib/domain/constants";
 import "./globals.css";
 
@@ -8,10 +8,11 @@ const sans = Instrument_Sans({
   variable: "--font-instrument-sans",
 });
 
-const serif = Instrument_Serif({
+// Geometric display face chosen to echo the Camilot wordmark.
+const display = Outfit({
   subsets: ["latin"],
-  weight: "400",
-  variable: "--font-instrument-serif",
+  weight: ["500", "600", "700"],
+  variable: "--font-outfit",
 });
 
 const mono = Geist_Mono({
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full bg-background text-foreground">
         {children}
       </body>

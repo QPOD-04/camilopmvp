@@ -1,5 +1,6 @@
 import { headers } from "next/headers"
 import { requireUser } from "@/lib/auth"
+import { FREE_MONTHLY_CREDITS } from "@/lib/domain/constants"
 import { creditAccount } from "@/lib/db/queries"
 import { AppShell } from "@/components/camilot/shell"
 
@@ -12,6 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <AppShell
       user={user}
       balance={account?.balance ?? 0}
+      allowance={account?.allowance ?? FREE_MONTHLY_CREDITS}
       cycleEnd={account?.cycleEnd ?? new Date().toISOString()}
     >
       {children}

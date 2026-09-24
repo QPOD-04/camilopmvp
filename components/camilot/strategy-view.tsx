@@ -2,18 +2,52 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
+import { cn } from "cn"
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  MinusIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+} from "lucide-react"
 import { generateStrategyAction, saveCampaignAction } from "@/lib/actions/campaigns"
 import { AGE_RANGES, COUNTRIES, GOALS } from "@/lib/domain/constants"
 import type { Campaign, Currency } from "@/lib/domain/types"
-import { Chips, Notice, ShareBar } from "@/components/camilot/bits"
+import { formatDate } from "@/lib/format"
+import {
+  Chips,
+  DataList,
+  Disclosure,
+  Eyebrow,
+  Field,
+  Metric,
+  MetricRail,
+  MetricRailItem,
+  Meter,
+  Notice,
+  Panel,
+  SegmentedControl,
+  Section,
+  ShareBar,
+  Spinner,
+  type BarTone,
+} from "@/components/camilot/bits"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
+
+const TONES: BarTone[] = ["ink", "coral", "cobalt", "teal", "amber"]
+
+const PROVIDER_LABEL: Record<string, string> = {
+  mock: "Camilot planner",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  gemini: "Gemini",
+}
 
 export function StrategyView({ campaign }: { campaign: Campaign }) {
   const strategy = campaign.strategy
   const router = useRouter()
   const [open, setOpen] = useState(false)
-  const [why, setWhy] = useState(true)
   const [error, setError] = useState("")
   const [pending, start] = useTransition()
   const [primaryGoal, setPrimaryGoal] = useState(campaign.primaryGoal)
@@ -23,268 +57,552 @@ export function StrategyView({ campaign }: { campaign: Campaign }) {
   const [currency, setCurrency] = useState<Currency>(campaign.currency)
   const [budget, setBudget] = useState(String(campaign.budget))
   const [countMode, setCountMode] = useState(campaign.creatorCountMode)
-  const [count, setCount] = useState(campaign.requestedCreatorCount ? String(campaign.requestedCreatorCount) : "")
+  const [count, setCount] = useState(
+    campaign.requestedCreatorCount ? String(campaign.requestedCreatorCount) : ""
+  )
 
   if (!strategy) {
     return (
       <Notice tone="warning" title="No strategy yet">
-        Finish the brief and generate a plan.
-        <a href={`/campaigns/${campaign.id}/setup`} className="mt-3 block underline">Return to the brief</a>
+        Finish the brief and generate a plan.{" "}
+        <a href={`/campaigns/${campaign.id}/setup`} className="underline">
+          Return to the brief
+        </a>
       </Notice>
     )
   }
 
-  const tierTones = ["pine", "copper", "ink"] as const
+  const summary = strategy.campaignSummary
+  const mix = strategy.recommendedCreatorMix
+  const content = strategy.contentStrategy
+  const posting = strategy.postingStrategy
+  const timeline = strategy.campaignTimeline
+  const budgetPlan = strategy.budgetStrategy
+
+  const kpiGroups = strategy.kpis.reduce<Record<string, typeof strategy.kpis>>((groups, kpi) => {
+    groups[kpi.group] = [...(groups[kpi.group] ?? []), kpi]
+    return groups
+  }, {})
 
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">{campaign.name}</p>
-          <h1 className="mt-1 text-4xl md:text-5xl">The plan</h1>
+    <div className="grid gap-12">
+      <div className="grid gap-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <Eyebrow>{campaign.name}</Eyebrow>
+            <h1 className="mt-2.5 text-[1.75rem] leading-[1.1] sm:text-[2.125rem] lg:text-[2.5rem]">
+              Campaign strategy
+            </h1>
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted-foreground">
+              <SparklesIcon className="size-3.5 text-coral" />
+              Written by {PROVIDER_LABEL[strategy.provider] ?? strategy.provider}
+              <span className="text-subtle">·</span>
+              {formatDate(strategy.generatedAt)}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setOpen((value) => !value)}>
+              <SlidersHorizontalIcon />
+              {open ? "Close inputs" : "Change inputs"}
+            </Button>
+            <Button nativeButton={false} render={<a href={`/campaigns/${campaign.id}/creators`} />}>
+              See creators
+              <ArrowRightIcon />
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="h-10" onClick={() => setOpen((value) => !value)}>Change strategy</Button>
-          <Button nativeButton={false} className="h-10" render={<a href={`/campaigns/${campaign.id}/creators`} />}>See creators</Button>
-        </div>
+
+        {strategy.fellBackToMock ? (
+          <Notice tone="warning" title="The external model did not return a usable plan">
+            This version was written by Camilot&apos;s built-in planner so you still have a complete
+            strategy.
+          </Notice>
+        ) : null}
+
+        {open ? (
+          <form
+            className="grid gap-6 rounded-xl border border-border bg-card p-6"
+            onSubmit={(event) => {
+              event.preventDefault()
+              setError("")
+              start(async () => {
+                const saved = await saveCampaignAction(campaign.id, {
+                  primaryGoal,
+                  audience: { ...campaign.audience, country, city, ageRanges: ages },
+                  currency,
+                  budget: Number(budget) || 0,
+                  creatorCountMode: countMode,
+                  requestedCreatorCount: countMode === "specified" ? Number(count) || null : null,
+                })
+                if (!saved.ok) {
+                  setError(saved.error)
+                  return
+                }
+                const result = await generateStrategyAction(campaign.id)
+                if (!result.ok) {
+                  setError(result.error)
+                  return
+                }
+                setOpen(false)
+                router.refresh()
+              })
+            }}
+          >
+            <div>
+              <h2 className="text-lg sm:text-xl">Change the inputs that move the plan</h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                Regenerating rewrites the whole strategy. Creator recommendations are rescored against it.
+              </p>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2">
+              <Field label="Primary goal">
+                <select
+                  className="field"
+                  value={primaryGoal}
+                  onChange={(event) => setPrimaryGoal(event.target.value)}
+                >
+                  {GOALS.map((goal) => (
+                    <option key={goal.id} value={goal.id}>
+                      {goal.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Country">
+                <select className="field" value={country} onChange={(event) => setCountry(event.target.value)}>
+                  {COUNTRIES.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="City" optional>
+                <input className="field" value={city} onChange={(event) => setCity(event.target.value)} />
+              </Field>
+              <Field label="Budget">
+                <div className="flex gap-2">
+                  <SegmentedControl
+                    ariaLabel="Currency"
+                    options={[
+                      { id: "INR", label: "INR" },
+                      { id: "USD", label: "USD" },
+                    ]}
+                    value={currency}
+                    onChange={setCurrency}
+                  />
+                  <input
+                    className="field"
+                    inputMode="decimal"
+                    value={budget}
+                    onChange={(event) => setBudget(event.target.value)}
+                  />
+                </div>
+              </Field>
+            </div>
+            <div>
+              <p className="text-[0.8125rem] font-medium">Age range</p>
+              <Chips className="mt-2.5" options={AGE_RANGES} value={ages} onChange={setAges} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,16rem)] sm:items-end">
+              <Field label="Creator count">
+                <SegmentedControl
+                  ariaLabel="Creator count mode"
+                  options={[
+                    { id: "recommend", label: "Recommend" },
+                    { id: "specified", label: "I have a number" },
+                  ]}
+                  value={countMode}
+                  onChange={setCountMode}
+                />
+              </Field>
+              {countMode === "specified" ? (
+                <Field label="How many">
+                  <input
+                    className="field"
+                    inputMode="numeric"
+                    value={count}
+                    onChange={(event) => setCount(event.target.value)}
+                  />
+                </Field>
+              ) : null}
+            </div>
+            {error ? <Notice tone="error">{error}</Notice> : null}
+            <div className="flex items-center gap-3 border-t border-border pt-5">
+              <Button type="submit" variant="brand" disabled={pending}>
+                {pending ? <Spinner /> : <SparklesIcon />}
+                {pending ? "Rewriting the plan" : "Regenerate strategy"}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : null}
       </div>
 
-      {strategy.fellBackToMock ? (
-        <Notice tone="warning" title="The external model did not return a usable plan">
-          This version was written by Camilot&apos;s built-in planner so you still have a complete strategy.
-        </Notice>
-      ) : null}
-
-      {open ? (
-        <form
-          className="grid gap-4 rounded-3xl border border-border bg-card p-5"
-          onSubmit={(event) => {
-            event.preventDefault()
-            setError("")
-            start(async () => {
-              const saved = await saveCampaignAction(campaign.id, {
-                primaryGoal,
-                audience: { ...campaign.audience, country, city, ageRanges: ages },
-                currency,
-                budget: Number(budget) || 0,
-                creatorCountMode: countMode,
-                requestedCreatorCount: countMode === "specified" ? Number(count) || null : null,
-              })
-              if (!saved.ok) {
-                setError(saved.error)
-                return
-              }
-              const result = await generateStrategyAction(campaign.id)
-              if (!result.ok) {
-                setError(result.error)
-                return
-              }
-              setOpen(false)
-              router.refresh()
-            })
-          }}
-        >
-          <h2 className="text-2xl">Change the inputs that move the plan</h2>
-          <label className="grid gap-2">
-            <Label>Primary goal</Label>
-            <select className="field" value={primaryGoal} onChange={(event) => setPrimaryGoal(event.target.value)}>
-              {GOALS.map((goal) => (
-                <option key={goal.id} value={goal.id}>{goal.label}</option>
+      {/* Objective ------------------------------------------------------- */}
+      <section className="grid gap-6">
+        <div className="rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8">
+          <Eyebrow className="text-primary-foreground/55">Primary objective</Eyebrow>
+          <p className="mt-3 max-w-3xl font-display text-xl leading-[1.35] font-medium tracking-[-0.02em] sm:text-2xl">
+            {summary.primaryObjective}
+          </p>
+          {summary.secondaryObjectives.length ? (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {summary.secondaryObjectives.map((objective) => (
+                <span
+                  key={objective}
+                  className="rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-primary-foreground/85"
+                >
+                  {objective}
+                </span>
               ))}
-            </select>
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-2">
-              <Label>Country</Label>
-              <select className="field" value={country} onChange={(event) => setCountry(event.target.value)}>
-                {COUNTRIES.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-2">
-              <Label>City</Label>
-              <input className="field" value={city} onChange={(event) => setCity(event.target.value)} />
-            </label>
+            </div>
+          ) : null}
+        </div>
+        <MetricRail columns={4}>
+          <MetricRailItem>
+            <Metric label="Market" value={<span className="text-xl sm:text-2xl">{summary.market}</span>} />
+          </MetricRailItem>
+          <MetricRailItem>
+            <Metric
+              label="Budget"
+              value={<span className="text-xl sm:text-2xl">{summary.budgetLabel}</span>}
+            />
+          </MetricRailItem>
+          <MetricRailItem>
+            <Metric
+              label="Creators"
+              value={summary.recommendedCreatorCount}
+              tone="coral"
+              hint={
+                summary.requestedCreatorCount != null &&
+                summary.requestedCreatorCount !== summary.recommendedCreatorCount
+                  ? `You asked for ${summary.requestedCreatorCount}`
+                  : undefined
+              }
+            />
+          </MetricRailItem>
+          <MetricRailItem>
+            <Metric
+              label="First post target"
+              value={<span className="text-xl sm:text-2xl">{timeline.firstPostTarget}</span>}
+            />
+          </MetricRailItem>
+        </MetricRail>
+        <Panel tone="sunken">
+          <Eyebrow>Target audience</Eyebrow>
+          <p className="mt-2 text-sm leading-6">{summary.targetAudience}</p>
+        </Panel>
+      </section>
+
+      {/* Creator strategy ------------------------------------------------ */}
+      <Section
+        eyebrow="Creator strategy"
+        title="The roster and why it is shaped this way"
+        description={mix.whyThisMix}
+      >
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+          <div className="grid gap-6">
+            <div>
+              <Eyebrow>Tier mix</Eyebrow>
+              <ShareBar
+                className="mt-3"
+                items={mix.tiers.map((tier, index) => ({
+                  label: tier.label,
+                  detail: `${tier.count} creator${tier.count === 1 ? "" : "s"} · ${tier.followerRange}`,
+                  percent: tier.percent,
+                  tone: TONES[index % TONES.length],
+                }))}
+              />
+            </div>
+            <ul className="grid gap-3.5">
+              {mix.tiers.map((tier, index) => (
+                <li key={tier.tier} className="flex gap-3 border-t border-border pt-3.5">
+                  <span
+                    className={cn(
+                      "mt-1.5 size-2 shrink-0 rounded-full",
+                      ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"][index % 5]
+                    )}
+                    aria-hidden
+                  />
+                  <p className="text-[0.8125rem] leading-6 text-muted-foreground">
+                    <span className="font-medium text-foreground">{tier.label}.</span> {tier.why}
+                  </p>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div>
-            <Label>Age</Label>
-            <div className="mt-2">
-              <Chips options={AGE_RANGES} value={ages} onChange={setAges} />
+          <div className="grid gap-6">
+            <div>
+              <Eyebrow>Niche mix</Eyebrow>
+              <ul className="mt-3 grid gap-4">
+                {mix.nicheMix.map((niche) => (
+                  <li key={niche.niche}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium">{niche.niche}</span>
+                      <span className="num text-sm font-medium">{niche.percent}%</span>
+                    </div>
+                    <Meter className="mt-2" value={niche.percent} tone="cobalt" label={niche.niche} />
+                    <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{niche.role}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <Eyebrow>Platform split</Eyebrow>
+              <ul className="mt-3 grid gap-4">
+                {mix.platformMix.map((platform) => (
+                  <li key={platform.platform}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium">{platform.platform}</span>
+                      <span className="num text-sm font-medium">{platform.percent}%</span>
+                    </div>
+                    <Meter className="mt-2" value={platform.percent} tone="coral" label={platform.platform} />
+                    <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{platform.role}</p>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
-          <div className="flex gap-2">
-            {(["INR", "USD"] as Currency[]).map((option) => (
-              <button key={option} type="button" className={`rounded-full border px-3 py-1.5 text-sm ${currency === option ? "bg-primary text-primary-foreground" : ""}`} onClick={() => setCurrency(option)}>{option}</button>
-            ))}
-          </div>
-          <label className="grid gap-2">
-            <Label>Budget</Label>
-            <input className="field" value={budget} onChange={(event) => setBudget(event.target.value)} />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={`rounded-full border px-3 py-1.5 text-sm ${countMode === "recommend" ? "bg-primary text-primary-foreground" : ""}`} onClick={() => setCountMode("recommend")}>Recommend a count</button>
-            <button type="button" className={`rounded-full border px-3 py-1.5 text-sm ${countMode === "specified" ? "bg-primary text-primary-foreground" : ""}`} onClick={() => setCountMode("specified")}>I have a number</button>
-          </div>
-          {countMode === "specified" ? (
-            <label className="grid gap-2">
-              <Label>Creator count</Label>
-              <input className="field" value={count} onChange={(event) => setCount(event.target.value)} />
-            </label>
-          ) : null}
-          {error ? <Notice tone="error">{error}</Notice> : null}
-          <Button type="submit" disabled={pending} className="h-10 w-fit">{pending ? "Rewriting…" : "Regenerate"}</Button>
-        </form>
-      ) : null}
+        </div>
+      </Section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ["Objective", strategy.campaignSummary.primaryObjective],
-          ["Market", strategy.campaignSummary.market],
-          ["Budget", strategy.campaignSummary.budgetLabel],
-          ["Creators", String(strategy.campaignSummary.recommendedCreatorCount)],
-        ].map(([label, value]) => (
-          <article key={label} className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-xs tracking-wide text-muted-foreground uppercase">{label}</p>
-            <p className="mt-2 text-xl">{value}</p>
-          </article>
-        ))}
-      </section>
+      {/* Creator profile ------------------------------------------------- */}
+      <Section eyebrow="Creator profile" title="What a good fit looks like" description={strategy.creatorProfile.summary}>
+        <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+          <div className="bg-card p-5">
+            <div className="flex items-center gap-2">
+              <CheckIcon className="size-3.5 text-success" />
+              <p className="eyebrow">Must have</p>
+            </div>
+            <ul className="mt-3.5 grid gap-2.5">
+              {strategy.creatorProfile.mustHaves.map((item) => (
+                <li key={item} className="text-[0.8125rem] leading-6">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="bg-card p-5">
+            <div className="flex items-center gap-2">
+              <MinusIcon className="size-3.5 text-destructive" />
+              <p className="eyebrow">Leave out</p>
+            </div>
+            <ul className="mt-3.5 grid gap-2.5">
+              {strategy.creatorProfile.avoid.map((item) => (
+                <li key={item} className="text-[0.8125rem] leading-6 text-muted-foreground">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        {mix.creatorTypes.length || mix.audienceCharacteristics.length ? (
+          <div className="grid gap-6 sm:grid-cols-2">
+            {mix.creatorTypes.length ? (
+              <div>
+                <Eyebrow>Creator types</Eyebrow>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {mix.creatorTypes.map((type) => (
+                    <Badge key={type} variant="outline">
+                      {type}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {mix.audienceCharacteristics.length ? (
+              <div>
+                <Eyebrow>Audience signals</Eyebrow>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {mix.audienceCharacteristics.map((item) => (
+                    <Badge key={item} variant="outline">
+                      {item}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </Section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <article className="rounded-3xl border border-border bg-card p-5">
-          <h2 className="text-3xl">Creator mix</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">{strategy.recommendedCreatorMix.whyThisMix}</p>
+      {/* Content -------------------------------------------------------- */}
+      <Section eyebrow="Content strategy" title="What the creators actually make" description={content.contentType}>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
+          <div className="grid gap-6">
+            <DataList
+              items={[
+                { label: "Video duration", value: content.videoDuration },
+                { label: "Posts per creator", value: content.postsPerCreator },
+                { label: "Total assets", value: content.totalAssets },
+                { label: "Integration style", value: content.integrationStyle },
+                { label: "Organic or direct", value: content.organicVsDirect },
+                { label: "Call to action", value: content.cta },
+              ]}
+            />
+            {content.formats.length ? (
+              <div>
+                <Eyebrow>Formats</Eyebrow>
+                <ul className="mt-3 grid gap-3">
+                  {content.formats.map((format) => (
+                    <li key={format.name} className="border-t border-border pt-3">
+                      <p className="text-[0.8125rem] font-medium">{format.name}</p>
+                      <p className="mt-0.5 text-[0.8125rem] leading-6 text-muted-foreground">{format.detail}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+          <div className="grid gap-6">
+            <Panel tone="coral">
+              <Eyebrow className="text-coral-ink/70">Creative direction</Eyebrow>
+              <p className="mt-2 text-sm leading-6">{content.creativeDirection}</p>
+            </Panel>
+            {content.hooks.length ? (
+              <div>
+                <Eyebrow>Hooks to test</Eyebrow>
+                <ol className="mt-3 grid gap-2">
+                  {content.hooks.map((hook, index) => (
+                    <li
+                      key={hook}
+                      className="flex gap-3 rounded-lg bg-surface-sunken px-3.5 py-2.5 text-[0.8125rem] leading-6"
+                    >
+                      <span className="num shrink-0 text-subtle">{String(index + 1).padStart(2, "0")}</span>
+                      {hook}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </Section>
+
+      {/* Budget --------------------------------------------------------- */}
+      <Section eyebrow="Budget allocation" title="Where the money goes" description={budgetPlan.summary}>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
           <ShareBar
-            className="mt-5"
-            items={strategy.recommendedCreatorMix.tiers.map((tier, index) => ({
-              label: `${tier.label} · ${tier.count} · ${tier.followerRange}`,
-              percent: tier.percent,
-              tone: tierTones[index % tierTones.length],
-            }))}
-          />
-          <ul className="mt-4 grid gap-2 text-sm">
-            {strategy.recommendedCreatorMix.nicheMix.map((niche) => (
-              <li key={niche.niche}><span className="font-medium">{niche.percent}% {niche.niche}.</span> {niche.role}</li>
-            ))}
-          </ul>
-        </article>
-        <article className="rounded-3xl border border-border bg-card p-5">
-          <h2 className="text-3xl">Budget split</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">{strategy.budgetStrategy.summary}</p>
-          <ShareBar
-            className="mt-5"
-            items={strategy.budgetStrategy.allocations.map((row, index) => ({
+            items={budgetPlan.allocations.map((row, index) => ({
               label: row.label,
+              detail: row.detail,
               percent: row.percent,
-              tone: tierTones[index % tierTones.length],
+              tone: TONES[index % TONES.length],
             }))}
           />
-          <p className="mt-4 text-sm leading-6 text-muted-foreground">{strategy.budgetStrategy.databaseRateNote}</p>
-          {strategy.budgetStrategy.planningFxNote ? <p className="mt-2 text-xs text-muted-foreground">{strategy.budgetStrategy.planningFxNote}</p> : null}
-        </article>
-      </section>
+          <div className="grid gap-4 text-[0.8125rem] leading-6 text-muted-foreground">
+            <p>{budgetPlan.databaseRateNote}</p>
+            {budgetPlan.planningFxNote ? <p className="text-xs">{budgetPlan.planningFxNote}</p> : null}
+          </div>
+        </div>
+      </Section>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        <article className="rounded-3xl border border-border bg-card p-5 md:col-span-2">
-          <h2 className="text-3xl">Content</h2>
-          <p className="mt-3 text-sm leading-6">{strategy.contentStrategy.contentType}</p>
-          <dl className="mt-4 grid gap-3 text-sm">
-            <div><dt className="text-muted-foreground">Duration</dt><dd>{strategy.contentStrategy.videoDuration}</dd></div>
-            <div><dt className="text-muted-foreground">Posts</dt><dd>{strategy.contentStrategy.postsPerCreator}</dd></div>
-            <div><dt className="text-muted-foreground">Integration</dt><dd>{strategy.contentStrategy.integrationStyle}</dd></div>
-            <div><dt className="text-muted-foreground">Organic or direct</dt><dd>{strategy.contentStrategy.organicVsDirect}</dd></div>
-            <div><dt className="text-muted-foreground">CTA</dt><dd>{strategy.contentStrategy.cta}</dd></div>
-          </dl>
-          <p className="mt-4 text-sm leading-6">{strategy.contentStrategy.creativeDirection}</p>
-          <ul className="mt-4 grid gap-2">
-            {strategy.contentStrategy.hooks.map((hook) => (
-              <li key={hook} className="rounded-xl bg-muted px-3 py-2 text-sm">{hook}</li>
-            ))}
-          </ul>
-        </article>
-        <article className="rounded-3xl border border-border bg-card p-5">
-          <h2 className="text-3xl">Platforms</h2>
-          <ul className="mt-4 grid gap-3">
-            {strategy.recommendedCreatorMix.platformMix.map((platform) => (
-              <li key={platform.platform}>
-                <div className="flex justify-between text-sm"><span>{platform.platform}</span><span>{platform.percent}%</span></div>
-                <p className="text-xs leading-5 text-muted-foreground">{platform.role}</p>
-              </li>
-            ))}
-          </ul>
-        </article>
-      </section>
+      {/* Posting + timeline --------------------------------------------- */}
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+        <Section eyebrow="Posting strategy" title="How it goes live">
+          <DataList
+            items={[
+              { label: "Launch timing", value: posting.launchTiming },
+              { label: "Cadence", value: posting.cadence },
+              { label: "Staggering", value: posting.staggering },
+              { label: "First wave", value: posting.firstWave },
+              { label: "Second wave", value: posting.secondWave },
+              { label: "Optimisation window", value: posting.optimizationPeriod },
+              { label: "Post first", value: posting.postFirst },
+              { label: "Test plan", value: posting.testPlan },
+            ]}
+          />
+        </Section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-3xl border border-border bg-card p-5">
-          <h2 className="text-3xl">Posting</h2>
-          <dl className="mt-4 grid gap-3 text-sm">
-            {[
-              ["Launch", strategy.postingStrategy.launchTiming],
-              ["Cadence", strategy.postingStrategy.cadence],
-              ["First wave", strategy.postingStrategy.firstWave],
-              ["Second wave", strategy.postingStrategy.secondWave],
-              ["Optimise", strategy.postingStrategy.optimizationPeriod],
-              ["Post first", strategy.postingStrategy.postFirst],
-              ["Test", strategy.postingStrategy.testPlan],
-            ].map(([label, value]) => (
-              <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="leading-6">{value}</dd></div>
-            ))}
-          </dl>
-        </article>
-        <article className="rounded-3xl bg-primary p-5 text-primary-foreground">
-          <h2 className="text-3xl">Seven days to first post</h2>
-          <p className="mt-3 text-sm leading-6 text-primary-foreground/80">{strategy.campaignTimeline.targetStatement}</p>
-          {strategy.campaignTimeline.riskNote ? <p className="mt-3 text-sm leading-6">{strategy.campaignTimeline.riskNote}</p> : null}
-          <ol className="mt-5 grid gap-3">
-            {strategy.campaignTimeline.phases.map((phase) => (
-              <li key={phase.title} className="grid grid-cols-[72px_1fr] gap-3 text-sm">
-                <span className="text-primary-foreground/70">{phase.day}</span>
-                <span><span className="block font-medium">{phase.title}</span><span className="text-primary-foreground/80">{phase.detail}</span></span>
+        <div className="rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8">
+          <Eyebrow className="text-primary-foreground/55">Seven days to first post</Eyebrow>
+          <h2 className="mt-2.5 text-xl leading-tight text-primary-foreground sm:text-2xl">
+            {timeline.firstPostTarget}
+          </h2>
+          <p className="mt-3 text-[0.8125rem] leading-6 text-primary-foreground/70">
+            {timeline.targetStatement}
+          </p>
+          <ol className="mt-7 grid gap-0">
+            {timeline.phases.map((phase, index) => (
+              <li key={phase.title} className="relative grid grid-cols-[3.5rem_minmax(0,1fr)] gap-4 pb-6 last:pb-0">
+                {index < timeline.phases.length - 1 ? (
+                  <span
+                    className="absolute top-2.5 left-[3.75rem] h-full w-px bg-white/15"
+                    aria-hidden
+                  />
+                ) : null}
+                <span className="num pt-0.5 text-xs text-primary-foreground/55">{phase.day}</span>
+                <span className="relative pl-5">
+                  <span
+                    className="absolute top-1.5 left-0 size-2 rounded-full bg-coral ring-3 ring-[oklch(0.27_0.085_272)]"
+                    aria-hidden
+                  />
+                  <span className="block text-[0.8125rem] font-medium">{phase.title}</span>
+                  <span className="mt-0.5 block text-[0.8125rem] leading-6 text-primary-foreground/70">
+                    {phase.detail}
+                  </span>
+                </span>
               </li>
             ))}
           </ol>
-        </article>
-      </section>
-
-      <section>
-        <h2 className="text-3xl">KPIs</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {strategy.kpis.map((kpi) => (
-            <article key={kpi.name} className="rounded-2xl border border-border bg-card p-4">
-              <p className="text-xs text-muted-foreground">{kpi.group}</p>
-              <h3 className="mt-1 text-lg font-medium">{kpi.name}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{kpi.why}</p>
-            </article>
-          ))}
+          {timeline.riskNote ? (
+            <p className="mt-5 rounded-lg bg-white/8 px-4 py-3 text-xs leading-6 text-primary-foreground/80">
+              {timeline.riskNote}
+            </p>
+          ) : null}
         </div>
-      </section>
+      </div>
 
-      <section className="rounded-3xl border border-border bg-card p-5">
-        <button type="button" className="flex w-full items-center justify-between text-left" onClick={() => setWhy((value) => !value)}>
-          <h2 className="text-3xl">Why this strategy?</h2>
-          <span className="text-sm text-muted-foreground">{why ? "Hide" : "Show"}</span>
-        </button>
-        {why ? (
-          <div className="mt-4 grid gap-4">
-            {strategy.rationale.map((paragraph) => (
-              <p key={paragraph} className="text-sm leading-7">{paragraph}</p>
-            ))}
-            <p className="text-sm leading-6 text-muted-foreground">{strategy.campaignSummary.countDecision}</p>
-            <div>
-              <p className="text-sm font-medium">Must-haves</p>
-              <ul className="mt-2 list-disc pl-5 text-sm leading-6">
-                {strategy.creatorProfile.mustHaves.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-              <p className="mt-3 text-sm font-medium">Leave out</p>
-              <ul className="mt-2 list-disc pl-5 text-sm leading-6">
-                {strategy.creatorProfile.avoid.map((item) => <li key={item}>{item}</li>)}
+      {/* KPIs ----------------------------------------------------------- */}
+      <Section eyebrow="Measurement" title="KPIs this plan is judged on">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          {Object.entries(kpiGroups).map(([group, kpis]) => (
+            <div key={group}>
+              <Eyebrow>{group}</Eyebrow>
+              <ul className="mt-3 grid gap-4">
+                {kpis.map((kpi) => (
+                  <li key={kpi.name} className="border-t border-border pt-3">
+                    <p className="text-sm font-medium">{kpi.name}</p>
+                    <p className="mt-1 text-[0.8125rem] leading-6 text-muted-foreground">{kpi.why}</p>
+                  </li>
+                ))}
               </ul>
             </div>
-          </div>
-        ) : null}
-      </section>
+          ))}
+        </div>
+      </Section>
+
+      {/* Reasoning ------------------------------------------------------ */}
+      <Disclosure
+        title="Why this strategy"
+        hint="The reasoning behind the mix, the count and the budget split"
+        defaultOpen
+      >
+        <div className="grid gap-4">
+          {strategy.rationale.map((paragraph) => (
+            <p key={paragraph} className="max-w-3xl text-sm leading-7">
+              {paragraph}
+            </p>
+          ))}
+          {summary.countDecision ? (
+            <Panel tone="sunken" className="max-w-3xl">
+              <Eyebrow>Creator count decision</Eyebrow>
+              <p className="mt-2 text-[0.8125rem] leading-6">{summary.countDecision}</p>
+            </Panel>
+          ) : null}
+        </div>
+      </Disclosure>
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
+        <Button nativeButton={false} render={<a href={`/campaigns/${campaign.id}/creators`} />}>
+          See recommended creators
+          <ArrowRightIcon />
+        </Button>
+        <Button nativeButton={false} variant="ghost" render={<a href={`/campaigns/${campaign.id}`} />}>
+          Campaign workspace
+        </Button>
+      </div>
     </div>
   )
 }
