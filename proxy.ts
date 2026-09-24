@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { supabasePublicEnv } from "@/lib/supabase/env"
 
 const PROTECTED = ["/dashboard", "/campaigns", "/creators", "/credits", "/settings", "/onboarding", "/admin"]
 
@@ -12,12 +13,11 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-pathname", request.nextUrl.pathname)
   requestHeaders.delete("x-cadence-user")
   let supabaseResponse = NextResponse.next({ request: { headers: requestHeaders } })
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) return supabaseResponse
+  const env = supabasePublicEnv()
+  if (!env) return supabaseResponse
 
   let pendingCookies: { name: string; value: string; options?: Parameters<typeof supabaseResponse.cookies.set>[2] }[] = []
-  const supabase = createServerClient(url, key, {
+  const supabase = createServerClient(env.url, env.key, {
     cookies: {
       getAll() {
         return request.cookies.getAll()
