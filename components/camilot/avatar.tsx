@@ -9,7 +9,7 @@ export function CreatorAvatar({ name, className = "" }: { name: string; classNam
   return (
     <span
       className={`grid shrink-0 place-items-center rounded-full font-medium text-primary-foreground ${className}`}
-      style={{ background: `oklch(0.42 0.06 ${150 + hue})` }}
+      style={{ background: `oklch(0.45 0.13 ${265 + hue * 3})` }}
       aria-hidden
     >
       {initials}
