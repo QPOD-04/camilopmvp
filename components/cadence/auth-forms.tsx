@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { forgotPasswordAction, resetPasswordAction } from "@/lib/actions/auth"
-import { createSupabaseBrowser, stampSessionCookie } from "@/lib/supabase/browser"
+import { createSupabaseBrowser, openSignedIn, stampSessionCookie } from "@/lib/supabase/browser"
 import { Notice } from "@/components/cadence/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -68,9 +68,12 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
             setFormError(signInError?.message === "Invalid login credentials" ? "Email or password is incorrect." : signInError?.message || "Email or password is incorrect.")
             return
           }
-          if (data.session?.access_token) stampSessionCookie(data.session.access_token)
-          const destination = next || "/dashboard"
-          window.location.assign(destination)
+          if (data.session?.access_token) {
+            stampSessionCookie(data.session.access_token)
+            await openSignedIn(next || "/dashboard", data.session.access_token)
+            return
+          }
+          window.location.assign(next || "/dashboard")
         })
       }}
     >
@@ -106,7 +109,7 @@ export function SignUpForm({ error }: { error?: string }) {
         }
         setPending(true)
         setFormError("")
-        void supabase.auth.signUp({ email, password, options: { data: { name, company_name: company } } }).then(({ data, error: signUpError }) => {
+        void supabase.auth.signUp({ email, password, options: { data: { name, company_name: company } } }).then(async ({ data, error: signUpError }) => {
           if (signUpError) {
             setPending(false)
             setFormError(/already registered|already exists/i.test(signUpError.message) ? "An account with that email already exists." : signUpError.message)
@@ -117,7 +120,7 @@ export function SignUpForm({ error }: { error?: string }) {
             return
           }
           stampSessionCookie(data.session.access_token)
-          window.location.assign("/dashboard")
+          await openSignedIn("/dashboard", data.session.access_token)
         })
       }}
     >

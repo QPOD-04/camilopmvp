@@ -32,6 +32,18 @@ export function createSupabaseBrowser() {
   })
 }
 
+export async function openSignedIn(path: string, accessToken: string) {
+  const response = await fetch("/api/auth/handoff", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ access_token: accessToken }),
+  })
+  const data = (await response.json()) as { code?: string }
+  const dest = new URL(path, window.location.origin)
+  if (data.code) dest.searchParams.set("c", data.code)
+  window.location.assign(dest.pathname + dest.search)
+}
+
 export async function keepSession(supabase: SupabaseClient) {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token

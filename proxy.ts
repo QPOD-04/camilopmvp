@@ -8,6 +8,8 @@ export async function proxy(request: NextRequest) {
   const continueWith = () => {
     const headers = new Headers(request.headers)
     headers.set("x-pathname", request.nextUrl.pathname)
+    const code = request.nextUrl.searchParams.get("c")
+    if (code) headers.set("x-cadence-code", code)
     const response = NextResponse.next({ request: { headers } })
     response.headers.set("Cache-Control", "private, no-store")
     response.headers.set("Vary", "Cookie")

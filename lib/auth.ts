@@ -5,6 +5,7 @@ import { userFromToken, toPublicUser } from "@/lib/db/mutations"
 import { ensureProfile } from "@/lib/db/profile"
 import { supabaseReady } from "@/lib/db/provider"
 import type { User } from "@/lib/domain/types"
+import { readHandoff } from "@/lib/auth/handoff"
 import { createSupabaseServer } from "@/lib/supabase/server"
 
 const COOKIE = "cadence_session"
@@ -66,7 +67,8 @@ export async function getCurrentUser() {
   if (await supabaseReady()) {
     const supabase = await createSupabaseServer()
     if (!supabase) return null
-    const access = (await cookies()).get("cadence_access")?.value
+    const headerStore = await headers()
+    const access = readHandoff(headerStore.get("x-cadence-code")) || (await cookies()).get("cadence_access")?.value
     const { data, error } = access ? await supabase.auth.getUser(access) : await supabase.auth.getUser()
     if (error || !data.user) return null
     const profile = await ensureProfile(supabase, data.user)
@@ -80,7 +82,7 @@ export async function requireUser() {
   const user = await getCurrentUser()
   if (!user) {
     const path = safeNextPath((await headers()).get("x-pathname"))
-    redirect(path && path !== "/login" && path !== "/signup" ? `/login?next=${encodeURIComponent(path)}` : "/login")
+    redirect(path && path !== "/login" && path !== "/signup" ? `/restore?next=${encodeURIComponent(path)}` : "/login")
   }
   return user
 }
