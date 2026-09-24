@@ -109,6 +109,13 @@ export async function authenticate(email: string, password: string) {
   return { user: toPublicUser(user), token }
 }
 
+export async function workspaceUser() {
+  return viewDb((db) => {
+    const user = db.users.find((item) => item.role === "admin") ?? db.users[0]
+    return user ? toPublicUser(user) : null
+  })
+}
+
 export async function userFromToken(token: string | undefined) {
   if (!token) return null
   const tokenHash = hashToken(token)

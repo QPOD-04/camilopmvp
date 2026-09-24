@@ -13,8 +13,8 @@ export default function RootError({ error, reset }: { error: Error; reset: () =>
         <button type="button" className="underline" onClick={reset}>
           Try again
         </button>
-        <Link href="/signup" className="underline">
-          Back to sign up
+        <Link href="/dashboard" className="underline">
+          Back to the workspace
         </Link>
       </div>
     </main>

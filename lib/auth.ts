@@ -1,11 +1,7 @@
-import { cookies, headers } from "next/headers"
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { NextResponse } from "next/server"
-import { userFromToken, toPublicUser } from "@/lib/db/mutations"
-import { ensureProfile } from "@/lib/db/profile"
-import { supabaseReady } from "@/lib/db/provider"
-import type { User } from "@/lib/domain/types"
-import { createSupabaseServer } from "@/lib/supabase/server"
+import { userFromToken, workspaceUser } from "@/lib/db/mutations"
 
 const COOKIE = "cadence_session"
 
@@ -49,38 +45,14 @@ export function redirectClearingSession(request: Request, path: string) {
   return response
 }
 
-function profileUser(row: Record<string, unknown>): User {
-  return {
-    id: String(row.id),
-    name: String(row.name ?? ""),
-    email: String(row.email ?? ""),
-    passwordHash: "",
-    companyName: String(row.company_name ?? ""),
-    role: row.role === "admin" ? "admin" : "brand",
-    createdAt: row.created_at ? new Date(String(row.created_at)).toISOString() : new Date().toISOString(),
-    onboardingComplete: Boolean(row.onboarding_complete),
-  }
-}
-
 export async function getCurrentUser() {
-  if (await supabaseReady()) {
-    const supabase = await createSupabaseServer()
-    if (!supabase) return null
-    const { data, error } = await supabase.auth.getUser()
-    if (error || !data.user) return null
-    const profile = await ensureProfile(supabase, data.user)
-    return toPublicUser(profileUser(profile as Record<string, unknown>))
-  }
   const jar = await cookies()
-  return userFromToken(jar.get(COOKIE)?.value)
+  return (await userFromToken(jar.get(COOKIE)?.value)) ?? workspaceUser()
 }
 
 export async function requireUser() {
   const user = await getCurrentUser()
-  if (!user) {
-    const path = safeNextPath((await headers()).get("x-pathname"))
-    redirect(path && path !== "/login" && path !== "/signup" ? `/login?next=${encodeURIComponent(path)}` : "/login")
-  }
+  if (!user) redirect("/")
   return user
 }
 
