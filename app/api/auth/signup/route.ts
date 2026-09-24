@@ -1,6 +1,6 @@
-import { redirectWithSession } from "@/lib/auth"
+import { redirectWithSession, sessionCookieOptions } from "@/lib/auth"
 import { assertFormOrigin, formErrorPath } from "@/lib/auth/form-post"
-import { supabaseAuthErrorResponse, supabaseSignUp } from "@/lib/auth/supabase-flow"
+import { supabaseAuthErrorResponse, supabaseSignUp, wantsAuthJson } from "@/lib/auth/supabase-flow"
 import { supabaseReady } from "@/lib/db/provider"
 import { createAccount } from "@/lib/db/mutations"
 import { NextResponse } from "next/server"
@@ -19,9 +19,18 @@ export async function POST(request: Request) {
       password: String(formData.get("password") ?? ""),
       companyName: String(formData.get("company") ?? ""),
     })
+    if (wantsAuthJson(request)) {
+      const response = NextResponse.json({ ok: true, redirect: "/onboarding" }, { headers: { "cache-control": "no-store" } })
+      response.cookies.set("cadence_session", result.token, sessionCookieOptions(request.headers))
+      return response
+    }
     return redirectWithSession(request, "/onboarding", result.token)
   } catch (error) {
-    if (ready) return supabaseAuthErrorResponse("/signup", error)
+    if (ready) return supabaseAuthErrorResponse(request, "/signup", error)
+    if (wantsAuthJson(request)) {
+      const message = error instanceof Error ? error.message : "Something went wrong. Try again."
+      return NextResponse.json({ ok: false, error: message.slice(0, 180) }, { status: 400 })
+    }
     return new NextResponse(null, { status: 303, headers: { Location: formErrorPath("/signup", error) } })
   }
 }

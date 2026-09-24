@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   } catch {
     return new NextResponse(null, { status: 303, headers: { Location: "/" } })
   }
-  if (await supabaseReady()) return supabaseSignOut()
+  if (await supabaseReady()) return supabaseSignOut(request)
   const token = (await cookies()).get("cadence_session")?.value
   await destroySession(token)
   return redirectClearingSession(request, "/")

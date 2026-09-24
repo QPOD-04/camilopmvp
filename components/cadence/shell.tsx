@@ -62,7 +62,19 @@ export function AppShell({
               </a>
             )
           })}
-          <form action="/api/auth/logout" method="post" className="pt-2">
+          <form
+            action="/api/auth/logout"
+            method="post"
+            className="pt-2"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const form = event.currentTarget
+              void fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" }, credentials: "same-origin" }).then(async (response) => {
+                const data = (await response.json().catch(() => null)) as { redirect?: string } | null
+                window.location.assign(data?.redirect || "/")
+              })
+            }}
+          >
             <Button type="submit" variant="ghost" className="w-full justify-start">
               Log out
             </Button>
