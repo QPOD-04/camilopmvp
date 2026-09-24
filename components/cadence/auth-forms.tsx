@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { forgotPasswordAction, resetPasswordAction } from "@/lib/actions/auth"
-import { createSupabaseBrowser, openSignedIn, stampSessionCookie } from "@/lib/supabase/browser"
+import { createSupabaseBrowser } from "@/lib/supabase/browser"
 import { Notice } from "@/components/cadence/bits"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -49,6 +49,7 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
   const [pending, setPending] = useState(false)
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()
@@ -62,18 +63,14 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
         }
         setPending(true)
         setFormError("")
-        void supabase.auth.signInWithPassword({ email, password }).then(async ({ data, error: signInError }) => {
-          if (signInError || !data.user) {
+        void supabase.auth.signInWithPassword({ email, password }).then(({ data, error: signInError }) => {
+          if (signInError || !data.session) {
             setPending(false)
             setFormError(signInError?.message === "Invalid login credentials" ? "Email or password is incorrect." : signInError?.message || "Email or password is incorrect.")
             return
           }
-          if (data.session?.access_token) {
-            stampSessionCookie(data.session.access_token)
-            await openSignedIn(next || "/dashboard", data.session.access_token)
-            return
-          }
-          window.location.assign(next || "/dashboard")
+          const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard"
+          window.location.assign(destination)
         })
       }}
     >
@@ -94,6 +91,7 @@ export function SignUpForm({ error }: { error?: string }) {
   const [pending, setPending] = useState(false)
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()
@@ -119,8 +117,7 @@ export function SignUpForm({ error }: { error?: string }) {
             window.location.assign("/login?error=" + encodeURIComponent("Confirm your email, then log in. The Supabase account is created."))
             return
           }
-          stampSessionCookie(data.session.access_token)
-          await openSignedIn("/dashboard", data.session.access_token)
+          window.location.assign("/dashboard")
         })
       }}
     >

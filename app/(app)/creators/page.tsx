@@ -1,12 +1,12 @@
 import { requireUser } from "@/lib/auth"
-import { creditSummary, creatorDirectory } from "@/lib/db/queries"
+import { creditAccount, creatorDirectory } from "@/lib/db/queries"
 import { CreatorBrowser } from "@/components/cadence/creator-browser"
 
 export const metadata = { title: "Creators" }
 
 export default async function CreatorsPage() {
   const user = await requireUser()
-  const [directory, credits] = await Promise.all([creatorDirectory(user.id), creditSummary(user.id)])
+  const [directory, account] = await Promise.all([creatorDirectory(user.id), creditAccount(user.id)])
   const saved = new Set(directory.savedIds)
   return (
     <div className="grid gap-4">
@@ -18,7 +18,7 @@ export default async function CreatorsPage() {
       </div>
       <CreatorBrowser
         campaign={null}
-        balance={credits.account?.balance ?? 0}
+        balance={account?.balance ?? 0}
         sourcing={false}
         rows={directory.creators.map((creator) => ({
           creator,

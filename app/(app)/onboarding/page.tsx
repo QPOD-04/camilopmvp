@@ -1,12 +1,12 @@
 import { requireUser } from "@/lib/auth"
-import { dashboardData } from "@/lib/db/queries"
+import { brandFor } from "@/lib/db/queries"
 import { OnboardingForm } from "@/components/cadence/onboarding-form"
 
 export const metadata = { title: "Brand" }
 
 export default async function OnboardingPage() {
   const user = await requireUser()
-  const data = await dashboardData(user.id)
+  const brand = await brandFor(user.id)
   return (
     <div className="mx-auto max-w-5xl">
       <p className="text-sm text-muted-foreground">Step 1</p>
@@ -15,7 +15,7 @@ export default async function OnboardingPage() {
         Paste a site, upload a document, or describe the product. You will review every field before it is used.
       </p>
       <div className="mt-8">
-        <OnboardingForm companyName={data.brand?.profile.brandName || user.companyName} />
+        <OnboardingForm companyName={brand?.profile.brandName || user.companyName} />
       </div>
     </div>
   )

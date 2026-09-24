@@ -1,17 +1,18 @@
+import { headers } from "next/headers"
 import { requireUser } from "@/lib/auth"
-import { creditSummary } from "@/lib/db/queries"
+import { creditAccount } from "@/lib/db/queries"
 import { AppShell } from "@/components/cadence/shell"
 
 export const dynamic = "force-dynamic"
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser()
-  const credits = await creditSummary(user.id)
+  const userId = (await headers()).get("x-cadence-user")
+  const [user, account] = await Promise.all([requireUser(), userId ? creditAccount(userId) : Promise.resolve(null)])
   return (
     <AppShell
       user={user}
-      balance={credits.account?.balance ?? 0}
-      cycleEnd={credits.account?.cycleEnd ?? new Date().toISOString()}
+      balance={account?.balance ?? 0}
+      cycleEnd={account?.cycleEnd ?? new Date().toISOString()}
     >
       {children}
     </AppShell>

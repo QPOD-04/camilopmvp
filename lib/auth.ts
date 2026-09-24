@@ -1,11 +1,10 @@
+import { cache } from "react"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { NextResponse } from "next/server"
-import { userFromToken, toPublicUser } from "@/lib/db/mutations"
-import { ensureProfile } from "@/lib/db/profile"
-import { supabaseReady } from "@/lib/db/provider"
+import { userFromToken } from "@/lib/db/mutations"
+import { supabaseConfigured } from "@/lib/supabase/env"
 import type { User } from "@/lib/domain/types"
-import { readHandoff } from "@/lib/auth/handoff"
 import { createSupabaseServer } from "@/lib/supabase/server"
 
 const COOKIE = "cadence_session"
@@ -17,25 +16,10 @@ export function safeNextPath(value: string | null | undefined) {
 
 type HeaderSource = { get(name: string): string | null }
 
-// The preview serves this app inside a cross-site HTTPS iframe. Chrome drops a
-// SameSite=Lax cookie set there, so the following navigation has no session.
-// Partitioned Secure cookies are kept for that frame. Direct HTTP stays Lax.
 export function sessionCookieOptions(headerStore: HeaderSource) {
   const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim()
-  const origin = headerStore.get("origin") ?? ""
-  const referer = headerStore.get("referer") ?? ""
-  const secure = proto === "https" || origin.startsWith("https://") || referer.startsWith("https://")
-  if (!secure) {
-    return { httpOnly: true, sameSite: "lax" as const, secure: false, path: "/", maxAge: 60 * 60 * 24 * 14 }
-  }
-  return {
-    httpOnly: true,
-    sameSite: "none" as const,
-    secure: true,
-    partitioned: true,
-    path: "/",
-    maxAge: 60 * 60 * 24 * 14,
-  }
+  const secure = proto === "https"
+  return { httpOnly: true, sameSite: "lax" as const, secure, path: "/", maxAge: 60 * 60 * 24 * 14 }
 }
 
 export function redirectWithSession(request: Request, path: string, token: string) {
@@ -63,26 +47,39 @@ function profileUser(row: Record<string, unknown>): User {
   }
 }
 
-export async function getCurrentUser() {
-  if (await supabaseReady()) {
+export type PublicUser = Omit<User, "passwordHash">
+
+function toPublic(user: User): PublicUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    companyName: user.companyName,
+    role: user.role,
+    createdAt: user.createdAt,
+    onboardingComplete: user.onboardingComplete,
+  }
+}
+
+export const getCurrentUser = cache(async (): Promise<PublicUser | null> => {
+  if (supabaseConfigured()) {
+    const userId = (await headers()).get("x-cadence-user")
+    if (!userId) return null
     const supabase = await createSupabaseServer()
     if (!supabase) return null
-    const headerStore = await headers()
-    const access = readHandoff(headerStore.get("x-cadence-code")) || (await cookies()).get("cadence_access")?.value
-    const { data, error } = access ? await supabase.auth.getUser(access) : await supabase.auth.getUser()
-    if (error || !data.user) return null
-    const profile = await ensureProfile(supabase, data.user)
-    return toPublicUser(profileUser(profile as Record<string, unknown>))
+    const profile = await supabase.from("users").select("*").eq("id", userId).maybeSingle()
+    if (profile.error || !profile.data) return null
+    return toPublic(profileUser(profile.data as Record<string, unknown>))
   }
   const jar = await cookies()
   return userFromToken(jar.get(COOKIE)?.value)
-}
+})
 
 export async function requireUser() {
   const user = await getCurrentUser()
   if (!user) {
     const path = safeNextPath((await headers()).get("x-pathname"))
-    redirect(path && path !== "/login" && path !== "/signup" ? `/restore?next=${encodeURIComponent(path)}` : "/login")
+    redirect(path ? `/login?next=${encodeURIComponent(path)}` : "/login")
   }
   return user
 }

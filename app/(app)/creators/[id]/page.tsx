@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/auth"
-import { creditSummary, creatorProfile } from "@/lib/db/queries"
+import { creditAccount, creatorProfile } from "@/lib/db/queries"
 import { formatDate, formatFollowers, formatMoney, formatPercent, platformLabel } from "@/lib/format"
 import { CreatorActions } from "@/components/cadence/creator-actions"
 import { CreatorAvatar } from "@/components/cadence/avatar"
@@ -17,7 +17,7 @@ export default async function CreatorPage({
   const { id } = await params
   const query = await searchParams
   const user = await requireUser()
-  const [profile, credits] = await Promise.all([creatorProfile(user.id, id), creditSummary(user.id)])
+  const [profile, account] = await Promise.all([creatorProfile(user.id, id), creditAccount(user.id)])
   if (!profile) notFound()
   const { creator } = profile
   const campaign = profile.campaigns.find((item) => item.campaign.id === query.campaign)
@@ -73,7 +73,7 @@ export default async function CreatorPage({
         saved={profile.saved}
         campaignId={query.campaign}
         relationship={campaign?.link?.relationship ?? null}
-        balance={credits.account?.balance ?? 0}
+        balance={account?.balance ?? 0}
       />
       <a href={query.campaign ? `/campaigns/${query.campaign}/creators` : "/creators"} className="text-sm underline">Back to creators</a>
     </div>

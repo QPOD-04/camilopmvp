@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import { requireUser } from "@/lib/auth"
-import { creditSummary, campaignDetail } from "@/lib/db/queries"
+import { creditAccount, campaignDetail } from "@/lib/db/queries"
 import { CreatorBrowser } from "@/components/cadence/creator-browser"
 
 export const metadata = { title: "Creators" }
@@ -8,7 +8,7 @@ export const metadata = { title: "Creators" }
 export default async function CampaignCreatorsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await requireUser()
-  const [detail, credits] = await Promise.all([campaignDetail(user.id, id), creditSummary(user.id)])
+  const [detail, account] = await Promise.all([campaignDetail(user.id, id), creditAccount(user.id)])
   if (!detail) notFound()
   const saved = new Set(detail.savedIds)
   return (
@@ -22,7 +22,7 @@ export default async function CampaignCreatorsPage({ params }: { params: Promise
       ) : null}
       <CreatorBrowser
         campaign={detail.campaign}
-        balance={credits.account?.balance ?? 0}
+        balance={account?.balance ?? 0}
         sourcing={detail.campaign.status === "creator_sourcing"}
         rows={detail.directory.map((row) => ({
           creator: row.creator,

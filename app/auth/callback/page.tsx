@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { createSupabaseBrowser, openSignedIn, stampSessionCookie } from "@/lib/supabase/browser"
+import { createSupabaseBrowser } from "@/lib/supabase/browser"
 
 export default function AuthCallbackPage() {
   const [error, setError] = useState("")
@@ -29,8 +29,7 @@ export default function AuthCallbackPage() {
         setError("Google did not return a session. Try again from the login page.")
         return
       }
-      stampSessionCookie(data.session.access_token)
-      await openSignedIn(destination, data.session.access_token)
+      window.location.assign(destination)
     })()
   }, [])
 

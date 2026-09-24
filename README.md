@@ -35,7 +35,7 @@ Change that password before any shared deployment.
 
 ## What is mocked or deferred
 
-- **Identity and data.** The workspace opens without login or signup. Campaigns, brands, credits, and creators are stored in the local file store.
+- **Identity and data.** Signup, login, logout, and Google sign-in use Supabase Auth. Campaigns and creators are stored in Postgres when the schema is present. Demo admin: `admin@cadence.test` / `Cadence-Admin-2026`. Google sign-in needs a Google OAuth client ID and secret in the Supabase Auth provider settings.
 - **Strategy model.** `AI_PROVIDER=mock` (the default) uses the built-in planner. `openai`, `anthropic`, or `gemini` are used only when the matching API key is set. Keys stay on the server. If a provider fails, the built-in planner is used.
 - **Creators.** The seed is fictional. Import real records later through admin CSV or the creator form. Do not treat demo metrics as real performance.
 - **Payments, contracts, messaging, and network APIs** are not built. `payment_intents` exists only as a future table. Plans include an inactive Studio shape so a paid allowance can be added without redesigning credits.
