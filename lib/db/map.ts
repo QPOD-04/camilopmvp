@@ -101,7 +101,6 @@ export function mapCreator(row: Record<string, unknown>, tags: string[]): Creato
     creatorType: String(row.creator_type ?? ""),
     previousCategories: (row.previous_categories as string[]) ?? [],
     tags,
-    internalNotes: String(row.internal_notes ?? ""),
     status: row.status === "archived" ? "archived" : "active",
     isDemo: Boolean(row.is_demo),
     createdAt: iso(row.created_at),

@@ -14,7 +14,6 @@ import {
   MetricRailItem,
   Metric,
   Notice,
-  Panel,
   Section,
 } from "@/components/camilot/bits"
 import { Badge } from "@/components/ui/badge"
@@ -196,12 +195,6 @@ export default async function CreatorPage({
             ]}
           />
         </div>
-        {creator.internalNotes ? (
-          <Panel tone="sunken">
-            <Eyebrow>Notes</Eyebrow>
-            <p className="mt-2 text-[0.8125rem] leading-6 text-muted-foreground">{creator.internalNotes}</p>
-          </Panel>
-        ) : null}
       </Section>
 
       <div className="border-t border-border pt-6">

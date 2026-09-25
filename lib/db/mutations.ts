@@ -722,7 +722,6 @@ function applyCreator(db: Database, id: string, input: CreatorInput, createdAt: 
     creatorType: input.creatorType.trim() || "Creator",
     previousCategories: input.previousCategories,
     tags: input.tags,
-    internalNotes: input.internalNotes.trim(),
     status: "active",
     isDemo: input.isDemo,
     createdAt,

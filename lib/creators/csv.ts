@@ -71,7 +71,6 @@ export function parseCreatorCsv(text: string) {
       creatorType: data.creatorType || "Creator",
       previousCategories: list(data.previousCategories ?? data.niche ?? ""),
       tags: list(data.tags ?? ""),
-      internalNotes: data.internalNotes || data.notes || "",
       followers: num(data.followers),
       averageViews: num(data.averageViews),
       engagementRate: num(data.engagementRate),

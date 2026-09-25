@@ -130,7 +130,6 @@ const EMPTY: CreatorInput = {
   creatorType: "Reviewer",
   previousCategories: [],
   tags: [],
-  internalNotes: "",
   followers: 0,
   averageViews: 0,
   engagementRate: 0,
@@ -161,7 +160,6 @@ export function CreatorForm({ creator }: { creator?: CreatorView }) {
         creatorType: creator.creatorType,
         previousCategories: creator.previousCategories,
         tags: creator.tags,
-        internalNotes: creator.internalNotes,
         followers: creator.metrics.followers,
         averageViews: creator.metrics.averageViews,
         engagementRate: creator.metrics.engagementRate,
@@ -218,7 +216,6 @@ export function CreatorForm({ creator }: { creator?: CreatorView }) {
         <Field label="Languages" hint="Separate with a pipe."><input className="field" value={form.languages.join("|")} onChange={(event) => set("languages", event.target.value.split("|").filter(Boolean))} /></Field>
         <Field label="Formats" hint="Separate with a pipe."><input className="field" value={form.contentFormats.join("|")} onChange={(event) => set("contentFormats", event.target.value.split("|").filter(Boolean))} /></Field>
       </div>
-      <Field label="Internal notes"><Textarea value={form.internalNotes} onChange={(event) => set("internalNotes", event.target.value)} /></Field>
       <label className="flex items-center gap-2.5 text-sm">
         <Checkbox checked={form.isDemo} onCheckedChange={(checked) => set("isDemo", checked === true)} />
         Mark as demo data

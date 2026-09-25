@@ -240,7 +240,6 @@ export interface Creator {
   creatorType: string
   previousCategories: string[]
   tags: string[]
-  internalNotes: string
   status: CreatorStatus
   isDemo: boolean
   createdAt: string
@@ -399,7 +398,6 @@ export interface CreatorInput {
   creatorType: string
   previousCategories: string[]
   tags: string[]
-  internalNotes: string
   followers: number
   averageViews: number
   engagementRate: number

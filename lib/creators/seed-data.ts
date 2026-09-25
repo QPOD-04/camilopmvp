@@ -135,7 +135,6 @@ export function buildSeedCreators(now = "2026-08-18T00:00:00.000Z") {
       creatorType,
       previousCategories: categories.split("|").filter(Boolean),
       tags: tagList,
-      internalNotes: "Fictional demo profile for product testing. Not a real person and not a real performance history.",
       status: "active",
       isDemo: true,
       createdAt: now,
