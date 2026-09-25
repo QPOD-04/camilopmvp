@@ -3,10 +3,12 @@
  *
  * Two principles run through this file.
  *
- * Only two things are mandatory: a name, and at least one platform carrying BOTH a channel
- * name and a URL. Everything else may be absent, and absence is recorded as null rather
- * than invented. Nothing here ever substitutes a default for a value the operator did not
- * supply, so a missing follower count stays missing instead of becoming zero.
+ * Only two things are mandatory to create a creator: a name, and at least one platform
+ * carrying BOTH a channel name and a URL. Everything else may be absent, and absence is
+ * recorded as null rather than invented. Nothing here ever substitutes a default for a value
+ * the operator did not supply, so a missing follower count stays missing instead of becoming
+ * zero. A row with a name but no usable platform is passed to the planner rather than
+ * rejected here, because it may still be enriching a creator that already exists.
  *
  * Normalisation is limited to representations of the same value: "125K" and "1,25,000" are
  * both 125000, "4.6%" is 4.6, "₹25,000" is 25000. It never repairs or guesses content.
@@ -33,6 +35,16 @@ export type ParsedCreator = {
   rowNumber: number
   creatorCode: string | null
   fullName: string
+  /**
+   * True when the row carries no complete social platform. Such a row cannot create a
+   * creator, but it can still enrich one that already exists, so the decision to reject it
+   * belongs to the planner, which can see the database. See parseCreatorCsv.
+   */
+  requiresExistingMatch: boolean
+  /** Why no platform was usable, phrased for the operator. Set alongside requiresExistingMatch. */
+  platformProblem: string | null
+  /** The original line, kept so the planner can put a late rejection into the error CSV. */
+  cells: Record<string, string>
   email: string | null
   phone: string | null
   gender: string | null
@@ -356,20 +368,21 @@ export function parseCreatorCsv(input: string): ParseResult {
       issues.push({ rowNumber, creatorName: null, problem: "Missing creator name", cells })
       return
     }
-    if (!platforms.length) {
-      issues.push({
-        rowNumber,
-        creatorName: fullName,
-        problem: platformProblems.length
-          ? platformProblems.join("; ")
-          : "No social platform has both a channel name and a URL",
-        cells,
-      })
-      return
-    }
+    // A row with no usable platform is carried forward rather than rejected here. A new
+    // creator does need a reachable channel, but an enrichment sheet that addresses an
+    // existing creator by code or email — adding rates or audience data, say — should not
+    // have to restate channel details it is not changing. Only the planner can tell the two
+    // apart, because only it can look the creator up.
+    const requiresExistingMatch = platforms.length === 0
+    const platformProblem = requiresExistingMatch
+      ? platformProblems.length
+        ? platformProblems.join("; ")
+        : "No social platform has both a channel name and a URL"
+      : null
+
     // A creator with one good platform is kept even if another block is half filled; the
     // half-filled block is reported so the operator can correct it, but nothing is lost.
-    if (platformProblems.length) {
+    if (platforms.length && platformProblems.length) {
       issues.push({
         rowNumber,
         creatorName: fullName,
@@ -382,6 +395,9 @@ export function parseCreatorCsv(input: string): ParseResult {
       rowNumber,
       creatorCode: text(cells.creator_code),
       fullName,
+      requiresExistingMatch,
+      platformProblem,
+      cells,
       email: text(cells.email),
       phone: text(cells.phone),
       gender: text(cells.gender),

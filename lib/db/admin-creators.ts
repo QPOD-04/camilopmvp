@@ -486,6 +486,7 @@ export function planImport(
   index: ExistingIndex
 ): ImportPlan {
   const plans: RowPlan[] = []
+  const rejected: RowIssue[] = []
   const claimedCode = new Map<string, string>()
   const claimedEmail = new Map<string, string>()
   const claimedHandle = new Map<string, string>()
@@ -524,6 +525,19 @@ export function planImport(
       }
     }
 
+    // A row carrying no complete platform can only enrich a creator that already exists.
+    // Matched, it is an ordinary update; unmatched, it would create a creator with no
+    // reachable channel, so it is rejected here with the problem the parser recorded.
+    if (!creatorId && row.requiresExistingMatch) {
+      rejected.push({
+        rowNumber: row.rowNumber,
+        creatorName: row.fullName,
+        problem: row.platformProblem ?? "No social platform has both a channel name and a URL",
+        cells: row.cells,
+      })
+      continue
+    }
+
     const action: RowPlan["action"] = creatorId ? "update" : "new"
     // Within-file identity: a later row for the same creator must resolve to the same
     // target, so subsequent rows count as updates rather than new records.
@@ -548,9 +562,11 @@ export function planImport(
     })
   }
 
+  const issues = [...parsed.issues, ...rejected].sort((a, b) => a.rowNumber - b.rowNumber)
+
   // A row rejected outright is invalid. A row that imported minus one half-filled platform
   // block is reported too, but it is not counted as invalid because it did import.
-  const invalidCount = parsed.issues.filter((issue) => !issue.problem.startsWith("Imported without")).length
+  const invalidCount = issues.filter((issue) => !issue.problem.startsWith("Imported without")).length
 
   return {
     totalRows: parsed.totalRows,
@@ -558,7 +574,7 @@ export function planImport(
     updateCount,
     invalidCount,
     plans,
-    issues: parsed.issues,
+    issues,
     headers: parsed.headers,
     unknownColumns: parsed.unknownColumns,
   }
@@ -609,10 +625,14 @@ export async function executeImport(
   let updated = 0
   let skipped = 0
 
+  // Rows the planner rejected are already reported as invalid, so they are not also counted
+  // as skipped. skipped therefore only ever covers a row the plan did not account for at all.
+  const rejectedRows = new Set(plan.issues.map((issue) => issue.rowNumber))
+
   for (const row of parsed.valid) {
     const entry = planByRow.get(row.rowNumber)
     if (!entry) {
-      skipped += 1
+      if (!rejectedRows.has(row.rowNumber)) skipped += 1
       continue
     }
     if (entry.action === "new" && !entry.creatorId) {
@@ -790,7 +810,9 @@ export async function executeImport(
   if (importError) throw new Error(`creator_imports: ${importError.message}`)
 
   const importId = String((importRow as { id: string }).id)
-  const issueRows = parsed.issues.map((issue) => ({
+  // plan.issues rather than parsed.issues: the planner adds the rows it rejected because no
+  // existing creator matched them, and those belong in the stored record too.
+  const issueRows = plan.issues.map((issue) => ({
     import_id: importId,
     row_number: issue.rowNumber,
     creator_name: issue.creatorName,

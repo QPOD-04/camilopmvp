@@ -42,7 +42,8 @@ export default async function ImportCreatorsPage() {
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
           Duplicates are resolved on creator code first, then email, then platform and channel name, so
           re-importing an enriched sheet updates the same creator. Blank cells in an update leave the existing
-          value untouched.
+          value untouched, and a row that names an existing creator by code or email does not have to restate
+          channel details it is not changing.
         </p>
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CSV_GROUPS.map((group) => (
