@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { Notice, Spinner } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 
@@ -19,6 +20,7 @@ export function ActionForm({
   variant?: "default" | "brand" | "outline" | "secondary"
   className?: string
 }) {
+  const router = useRouter()
   const [error, setError] = useState("")
   const [pending, start] = useTransition()
   return (
@@ -31,6 +33,7 @@ export function ActionForm({
           setError("")
           const result = await action(data)
           if (!result.ok) setError(result.error)
+          else router.refresh()
         })
       }}
     >
@@ -53,6 +56,7 @@ export function ActionButton({
   action: () => Promise<Result>
   variant?: "default" | "brand" | "outline" | "secondary" | "destructive"
 }) {
+  const router = useRouter()
   const [error, setError] = useState("")
   const [pending, start] = useTransition()
   return (
@@ -66,6 +70,7 @@ export function ActionButton({
             setError("")
             const result = await action()
             if (!result.ok) setError(result.error)
+            else router.refresh()
           })
         }
       >
