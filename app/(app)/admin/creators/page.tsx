@@ -4,11 +4,10 @@ import { requireAdmin } from "@/lib/auth"
 import {
   creatorDatabase,
   creatorFacets,
-  DEFAULT_DESCENDING,
+  creatorNetworkSize,
   type AdminCreatorRow,
-  type CreatorQuery,
-  type CreatorSort,
 } from "@/lib/db/admin-creators"
+import { DEFAULT_DESCENDING, type CreatorQuery, type CreatorSort } from "@/lib/creators/query"
 import { NO_VALUE, showCount, showDate, showDays, showList, showMoney, showPercent, showText } from "@/lib/admin/display"
 import { PageHeader, EmptyState } from "@/components/camilot/bits"
 import { CreatorFilterBar } from "@/components/camilot/admin/creator-filters"
@@ -166,7 +165,11 @@ export default async function CreatorDatabasePage({
     pageSize: numberParam(one("perPage")) ?? undefined,
   }
 
-  const [result, facets] = await Promise.all([creatorDatabase(query), creatorFacets()])
+  const [result, facets, networkSize] = await Promise.all([
+    creatorDatabase(query),
+    creatorFacets(),
+    creatorNetworkSize(),
+  ])
   const { rows, total, page, pageCount, pageSize, sort, direction } = result
   const sorting = { params, sort, direction }
 
@@ -190,11 +193,13 @@ export default async function CreatorDatabasePage({
 
       <CreatorFilterBar
         facets={facets}
-        matched={rows.length}
-        total={total}
+        matched={total}
+        total={networkSize}
         page={page}
         pageCount={pageCount}
         pageSize={pageSize}
+        sort={sort}
+        direction={direction}
       />
 
       {rows.length ? (

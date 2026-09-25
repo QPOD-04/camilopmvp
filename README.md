@@ -31,7 +31,7 @@ Change that password before any shared deployment.
 - Credits, immutable transactions, shortlist, and activation
 - Campaign workspace with manual statuses
 - Self-serve or a managed-service request
-- Admin panel: creator database with search and filters, bulk CSV import, import history, sourcing, users, and request notes
+- Admin panel: creator database with server-side search, filters, sorting and pagination; creator profiles with editing and archive; performance history; bulk CSV import; import history; sourcing; users; and request notes
 
 ## What is mocked or deferred
 
@@ -54,9 +54,23 @@ Only the creator modules are fully built. Overview, Brands, Campaigns, Affiliate
 
 `creators` was extended rather than forked, because `campaign_creators`, `creator_metrics`, `creator_tags` and `creator_shortlists` all reference `creators.id` and brand discovery reads the table directly. Per-platform data lives in `creator_platforms` (one row per creator per platform), with audience, rates, availability and performance in their own tables. `creators.handle` and `creators.platform` stay populated with the primary platform so existing discovery and matching keep working.
 
-Every creator carries an immutable `creator_code` (`CAM-000001`) assigned by a sequence-backed trigger. A second trigger raises if an issued code is ever changed.
+Every creator carries an immutable `creator_code` (`CAM-000001`) assigned by a sequence-backed trigger. A second trigger raises if an issued code is ever changed. The editor never offers the code or the primary key as a field.
+
+YouTube subscriber counts and Instagram/TikTok follower counts are stored in separate columns. `audience_size` is a generated coalesce used only for ranking; the UI never presents it as "followers".
+
+The Creator Database page queries through `admin_creator_search`, which applies search, filters, sorting and the page window in one statement. It does not load the network into the browser to filter it. Search covers name, creator code, channel name, handle, URL, and — for admin sessions only — email.
 
 A creator with no known follower count gets no `creator_metrics` row, and `creatorCatalog()` skips creators without metrics. Such a creator is therefore held in the admin database and never reaches brand discovery with a guessed follower band; the Overview page reports the size of that enrichment backlog.
+
+Archiving sets `status = 'archived'` and records who did it. Nothing is deleted: performance snapshots, deliverables and campaign links stay on the creator, so going inactive never erases what they did.
+
+### Creator performance
+
+`creator_performance` is a history of snapshots, not a current-state row. The unique constraint that used to force one row per creator per campaign per content type was dropped so two campaigns, or two reports of the same campaign, can coexist. Cost efficiency (CPM, CPC, CPA, CPE) is generated from spend plus the matching delivery figure and is null when either input is missing.
+
+`creator_deliverables` records the production timeline with creator-controlled timestamps (submissions) separate from brand-controlled ones (approvals). Hours are generated from those pairs so brand approval delays are never counted against the creator. The table is empty until the campaign workflow writes to it; every screen reading it says so.
+
+`creator_match_inputs` is a view of the public signals a future matching engine will score on. It contains no email, phone, notes, rating or blacklist reason.
 
 ### Creator privacy
 

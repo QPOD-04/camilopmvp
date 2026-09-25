@@ -7,7 +7,12 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import type { CreatorFacets } from "@/lib/db/admin-creators"
+import {
+  CREATOR_SORTS,
+  DEFAULT_DESCENDING,
+  type CreatorFacets,
+  type CreatorSort,
+} from "@/lib/creators/query"
 
 /**
  * Search and filters for the creator database.
@@ -149,6 +154,8 @@ export function CreatorFilterBar({
   page,
   pageCount,
   pageSize,
+  sort,
+  direction,
 }: {
   facets: CreatorFacets
   matched: number
@@ -156,6 +163,8 @@ export function CreatorFilterBar({
   page: number
   pageCount: number
   pageSize: number
+  sort: CreatorSort
+  direction: "asc" | "desc"
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -258,6 +267,36 @@ export function CreatorFilterBar({
             Clear
           </Button>
         ) : null}
+        <label className="ml-auto flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          Sort
+          <select
+            className="field h-9 w-auto max-w-[11rem] py-0"
+            value={sort}
+            onChange={(event) => {
+              const nextSort = event.target.value as CreatorSort
+              const next = new URLSearchParams(params.toString())
+              next.set("sort", nextSort)
+              next.set("dir", DEFAULT_DESCENDING.includes(nextSort) ? "desc" : "asc")
+              next.delete("page")
+              push(next)
+            }}
+            aria-label="Sort creators"
+          >
+            {CREATOR_SORTS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="rounded-md border border-border px-2.5 py-1.5 text-[0.75rem] font-medium text-foreground hover:bg-muted"
+            onClick={() => setParam("dir", direction === "asc" ? "desc" : "asc")}
+            aria-label={direction === "asc" ? "Sort descending" : "Sort ascending"}
+          >
+            {direction === "asc" ? "Low first" : "High first"}
+          </button>
+        </label>
         <span className={cn("text-[0.8125rem] text-muted-foreground", pending && "opacity-60")}>{countLabel}</span>
       </div>
 
