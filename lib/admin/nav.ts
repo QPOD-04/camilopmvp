@@ -25,6 +25,7 @@ export const ADMIN_SECTIONS: AdminNavSection[] = [
     children: [
       { label: "Creator Database", href: "/admin/creators" },
       { label: "Import Creators", href: "/admin/creators/import" },
+      { label: "Import History", href: "/admin/creators/imports" },
       { label: "Creator Performance", href: "/admin/creators/performance" },
     ],
   },

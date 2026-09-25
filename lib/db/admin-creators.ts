@@ -942,6 +942,96 @@ function creatorUpdate(row: ParsedCreator): Record<string, unknown> {
   }
 }
 
+export type CreatorPerformanceRow = {
+  creatorId: string
+  creatorCode: string
+  name: string
+  campaigns: number
+  views: number | null
+  engagement: number | null
+  conversions: number | null
+  revenue: number | null
+  repeatSelections: number
+  lastPublishedAt: string | null
+}
+
+export type CreatorPerformanceOverview = {
+  creators: number
+  withData: number
+  rows: CreatorPerformanceRow[]
+  totals: { campaigns: number; views: number | null; conversions: number | null; revenue: number | null }
+}
+
+/**
+ * Aggregates whatever the campaign systems have written to creator_performance.
+ *
+ * Every figure is a sum or max of stored rows. Nothing is modelled or estimated, so a creator
+ * with no completed campaign contributes nothing and the page says so instead of showing zero
+ * as though it were a measurement.
+ */
+export async function creatorPerformanceOverview(): Promise<CreatorPerformanceOverview> {
+  const supabase = await client()
+  const [creators, performance] = await Promise.all([
+    selectAll<Record<string, unknown>>(supabase, "creators", "id, creator_code, name"),
+    selectAll<Record<string, unknown>>(
+      supabase,
+      "creator_performance",
+      "creator_id, campaign_id, views, engagement, conversions, revenue, repeat_selection, published_at"
+    ),
+  ])
+
+  const nameById = new Map(creators.map((row) => [String(row.id), String(row.name ?? "")] as const))
+  const codeById = new Map(creators.map((row) => [String(row.id), String(row.creator_code ?? "")] as const))
+
+  const byCreator = new Map<string, CreatorPerformanceRow>()
+  const sum = (current: number | null, value: unknown) => {
+    if (value == null) return current
+    const parsed = Number(value)
+    if (!Number.isFinite(parsed)) return current
+    return (current ?? 0) + parsed
+  }
+
+  for (const row of performance) {
+    const creatorId = String(row.creator_id)
+    const entry =
+      byCreator.get(creatorId) ??
+      ({
+        creatorId,
+        creatorCode: codeById.get(creatorId) ?? "",
+        name: nameById.get(creatorId) ?? "",
+        campaigns: 0,
+        views: null,
+        engagement: null,
+        conversions: null,
+        revenue: null,
+        repeatSelections: 0,
+        lastPublishedAt: null,
+      } satisfies CreatorPerformanceRow)
+    entry.campaigns += 1
+    entry.views = sum(entry.views, row.views)
+    entry.engagement = sum(entry.engagement, row.engagement)
+    entry.conversions = sum(entry.conversions, row.conversions)
+    entry.revenue = sum(entry.revenue, row.revenue)
+    if (row.repeat_selection === true) entry.repeatSelections += 1
+    const published = row.published_at ? new Date(String(row.published_at)).toISOString() : null
+    if (published && (!entry.lastPublishedAt || published > entry.lastPublishedAt)) entry.lastPublishedAt = published
+    byCreator.set(creatorId, entry)
+  }
+
+  const rows = [...byCreator.values()].sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || a.name.localeCompare(b.name))
+  return {
+    creators: creators.length,
+    withData: rows.length,
+    rows,
+    totals: {
+      campaigns: rows.reduce((total, row) => total + row.campaigns, 0),
+      views: rows.reduce<number | null>((total, row) => sum(total, row.views), null),
+      conversions: rows.reduce<number | null>((total, row) => sum(total, row.conversions), null),
+      revenue: rows.reduce<number | null>((total, row) => sum(total, row.revenue), null),
+    },
+  }
+}
+
 export async function importHistory() {
   const supabase = await client()
   const { data, error } = await supabase
