@@ -14,24 +14,35 @@ export default function AuthCallbackPage() {
     const next = url.searchParams.get("next")
     const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard"
     const code = url.searchParams.get("code")
+    const denied = url.searchParams.get("error_description") ?? url.searchParams.get("error")
     void (async () => {
       if (!supabase) {
         setError("Supabase is not configured.")
         return
       }
-      if (code) {
-        const exchanged = await supabase.auth.exchangeCodeForSession(code)
-        if (exchanged.error) {
-          setError(exchanged.error.message)
-          return
-        }
-      }
-      const { data } = await supabase.auth.getSession()
-      if (!data.session) {
-        setError("Google did not return a session. Try again from the login page.")
+      if (denied) {
+        setError(denied)
         return
       }
-      window.location.assign(destination)
+      // The browser client itself exchanges the ?code= in this URL while it starts up,
+      // which spends the one-time PKCE verifier. Exchanging it again here would always
+      // fail with a missing verifier, so wait for that attempt and report its outcome.
+      // initialize() is memoised, so awaiting it reads the result without repeating it.
+      const started = await supabase.auth.initialize()
+      const { data } = await supabase.auth.getSession()
+      if (data.session) {
+        window.location.assign(destination)
+        return
+      }
+      if (started.error) {
+        setError(started.error.message)
+        return
+      }
+      setError(
+        code
+          ? "Google sign-in did not complete. Try again from the login page."
+          : "Google did not return a session. Try again from the login page."
+      )
     })()
   }, [])
 
