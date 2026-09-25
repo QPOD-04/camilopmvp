@@ -31,7 +31,7 @@ Change that password before any shared deployment.
 - Credits, immutable transactions, shortlist, and activation
 - Campaign workspace with manual statuses
 - Self-serve or a managed-service request
-- Admin sourcing, creator CRUD, CSV import, users, and request notes
+- Admin panel: creator database with search and filters, bulk CSV import, import history, sourcing, users, and request notes
 
 ## What is mocked or deferred
 
@@ -43,6 +43,34 @@ Change that password before any shared deployment.
 - **Sourcing.** If fewer than six creators clear the fit bar, the campaign waits for an admin to assign creators and publish the shortlist. The customer sees a 12-hour curation state.
 
 Copy `.env.example` to `.env.local` if you add provider keys. Do not commit secrets.
+
+## Admin panel
+
+`/admin` is operator-only: `requireAdmin()` gates the layout, every page re-checks it, and the route handlers under `/api/admin` return 401 or 403 rather than redirecting. The navigation declares ten modules in `lib/admin/nav.ts`, which is the single source for the module row, the page row beneath it, and the active-section match.
+
+Only the creator modules are fully built. Overview, Brands, Campaigns, Affiliate, Clipping, Analytics, AI, System and Controls report the rows that exist and name what they cannot yet measure. Nothing in the panel prints an invented number; `lib/admin/display.ts` is the single place a missing value becomes `--`, and it is presentation only, so a numeric or date column is never given a placeholder string.
+
+### Creator data model
+
+`creators` was extended rather than forked, because `campaign_creators`, `creator_metrics`, `creator_tags` and `creator_shortlists` all reference `creators.id` and brand discovery reads the table directly. Per-platform data lives in `creator_platforms` (one row per creator per platform), with audience, rates, availability and performance in their own tables. `creators.handle` and `creators.platform` stay populated with the primary platform so existing discovery and matching keep working.
+
+Every creator carries an immutable `creator_code` (`CAM-000001`) assigned by a sequence-backed trigger. A second trigger raises if an issued code is ever changed.
+
+A creator with no known follower count gets no `creator_metrics` row, and `creatorCatalog()` skips creators without metrics. Such a creator is therefore held in the admin database and never reaches brand discovery with a guessed follower band; the Overview page reports the size of that enrichment backlog.
+
+### Creator privacy
+
+Row-level security is row-level, not column-level, and column grants would break the `select("*")` the app relies on. Contact details and internal operational fields therefore live in separate tables — `creator_contacts` and `creator_internal` — whose only policy requires `public.is_admin()`. `creators.internal_notes` was migrated into `creator_internal` and the column dropped. A brand session reading those tables directly gets zero rows, not filtered columns.
+
+### Creator CSV import
+
+Download the template from the Creator Database or `/api/admin/creators/template`, then upload it at `/admin/creators/import`. The workflow is template, upload, validate, preview, confirm, import; nothing is written until the preview is confirmed, and confirming re-uploads the file so the server re-parses and re-plans it rather than trusting the browser's copy.
+
+A row needs a full name and one social platform carrying both a channel name and a URL to create a creator. Everything else is optional and absence is stored as absence. A row that names an existing creator by code or email may omit channel details entirely, so an enrichment sheet adding rates or audience data does not have to restate them.
+
+Duplicates resolve on creator code, then email, then platform plus channel handle, against both the database and earlier rows of the same file. An update only writes cells the CSV supplied, so blanks leave existing values intact. Numbers normalise across representations of the same value (`125K`, `1,25,000` and `125000` are all 125000; `₹25,000` is 25000; `4.6%` is 4.6) and anything unparseable becomes null rather than zero.
+
+Rejected rows are listed with their reason and downloadable as an error CSV, both during the preview and afterwards from the import record. Each run is written to `creator_imports` with its issues, and to `admin_events`.
 
 ## Supabase configuration
 
