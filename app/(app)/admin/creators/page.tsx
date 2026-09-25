@@ -8,7 +8,7 @@ import {
   type AdminCreatorRow,
 } from "@/lib/db/admin-creators"
 import { DEFAULT_DESCENDING, type CreatorQuery, type CreatorSort } from "@/lib/creators/query"
-import { NO_VALUE, showCount, showDate, showDays, showList, showMoney, showPercent, showText } from "@/lib/admin/display"
+import { NO_VALUE, showCount, showDate, showDays, showList, showPercent, showText } from "@/lib/admin/display"
 import { PageHeader, EmptyState } from "@/components/camilot/bits"
 import { CreatorFilterBar } from "@/components/camilot/admin/creator-filters"
 import { CreatorActions } from "@/components/camilot/admin/creator-actions"
@@ -203,7 +203,7 @@ export default async function CreatorDatabasePage({
       />
 
       {rows.length ? (
-        <Table className="min-w-[1720px]">
+        <Table className="min-w-[1480px]">
           <TableHeader>
             <TableRow>
               <SortHead column="name" label="Creator" sorting={sorting} />
@@ -216,7 +216,6 @@ export default async function CreatorDatabasePage({
               <SortHead column="views" label="Avg Views" align="right" sorting={sorting} />
               <TableHead>Location</TableHead>
               <SortHead column="turnaround" label="TAT" sorting={sorting} />
-              <SortHead column="rate" label="Reel rate" align="right" sorting={sorting} />
               <TableHead>Status</TableHead>
               <TableHead>Verification</TableHead>
               <TableHead>Availability</TableHead>
@@ -285,7 +284,6 @@ function CreatorTableRow({ row }: { row: AdminCreatorRow }) {
       <TableCell className="num text-right">{showCount(row.averageViews)}</TableCell>
       <TableCell className="max-w-[170px]">{showList([row.city, row.country].filter(Boolean), ", ")}</TableCell>
       <TableCell className="whitespace-nowrap">{showDays(row.turnaroundDays)}</TableCell>
-      <TableCell className="num whitespace-nowrap text-right">{showMoney(row.reelRate, row.rateCurrency)}</TableCell>
       <TableCell>
         <Badge variant={row.status === "active" ? "success" : "secondary"}>{showText(row.status)}</Badge>
       </TableCell>
