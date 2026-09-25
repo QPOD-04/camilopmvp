@@ -27,7 +27,9 @@ function rejectValue(name: string, value: string, reason: string) {
   const shown = MASKED.test(value)
     ? `${value.length} masked characters, so the value was copied from a dashboard instead of revealed`
     : JSON.stringify(value)
-  console.error(`${name} ${reason} — received ${shown}. Using the project config committed in lib/supabase/env.ts.`)
+  // A warning rather than an error: the fallback below keeps the app working, so this
+  // reports a deployment variable worth fixing instead of a failure.
+  console.warn(`${name} ${reason} — received ${shown}. Using the project config committed in lib/supabase/env.ts.`)
 }
 
 export function supabaseUrl() {

@@ -44,6 +44,16 @@ Change that password before any shared deployment.
 
 Copy `.env.example` to `.env.local` if you add provider keys. Do not commit secrets.
 
+## Supabase configuration
+
+`lib/supabase/env.ts` is the single place the project URL and publishable key are resolved, and it carries the connected project's values as a fallback so a fresh deployment works with no variables set. Neither value is a secret: Supabase inlines both into every browser bundle, and row-level security rather than secrecy protects the data. The service role key is a real secret and is only ever read from the environment.
+
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to point at a different project; a valid value always wins over the fallback. Reveal both in the Supabase dashboard before copying them. The dashboard renders them as dots, so copying without revealing produces a string of bullet characters that has the right length and no usable content. Values like that, and a URL missing its `https://` scheme, are reported in the console and ignored in favour of the fallback.
+
+Because `NEXT_PUBLIC_*` values are inlined at build time, changing them on a host such as Vercel needs a redeploy, not a restart.
+
+Auth redirects are built from the current origin, so any host the app runs on must appear in the Supabase Auth URL configuration allow list, including the `/reset-password` path used by password recovery.
+
 ## Design system
 
 Every colour, radius, and shadow in the product resolves to a token declared in `app/globals.css`. Build UI from those tokens rather than literal Tailwind colours so a palette change stays a one-file edit.
