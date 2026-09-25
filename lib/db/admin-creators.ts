@@ -17,6 +17,17 @@ import { createSupabaseServer } from "@/lib/supabase/server"
 import { tierForFollowers } from "@/lib/domain/constants"
 import { normaliseHandle, type ParsedCreator, type RowIssue } from "@/lib/creators/import-parse"
 import { SUPPORTED_PLATFORMS, type SupportedPlatform } from "@/lib/creators/import-schema"
+import { creatorCompleteness, type Completeness } from "@/lib/creators/completeness"
+import {
+  deliverableRecord,
+  performanceRecord,
+  summarisePerformance,
+  summariseReliability,
+  type CreatorPerformanceSummary,
+  type DeliverableRecord,
+  type PerformanceRecord,
+  type ReliabilitySummary,
+} from "@/lib/creators/performance"
 
 async function client(): Promise<SupabaseClient> {
   const supabase = await createSupabaseServer()
@@ -42,11 +53,21 @@ async function selectAll<T>(
   }
 }
 
+/**
+ * A creator's presence on one platform.
+ *
+ * followers and subscribers are separate on purpose: a YouTube row carries subscribers and
+ * leaves followers null, and the reverse for Instagram and TikTok. audienceSize is the
+ * database's generated coalesce of the two and exists only so the list can be ranked; it is
+ * never presented as "followers".
+ */
 export type PlatformRow = {
   platform: SupportedPlatform
   channelName: string
   url: string
   followers: number | null
+  subscribers: number | null
+  audienceSize: number | null
   averageViews: number | null
   averageLikes: number | null
   engagementRate: number | null
@@ -64,12 +85,21 @@ export type AdminCreatorRow = {
   country: string
   primaryCategory: string
   secondaryCategories: string[]
+  niche: string
   creatorType: string
   languages: string[]
+  contentTypes: string[]
   isDemo: boolean
+  createdAt: string
   updatedAt: string
+  archivedAt: string | null
   platforms: PlatformRow[]
+  /** Largest follower count across non-YouTube platforms. */
   followers: number | null
+  /** Largest YouTube subscriber count. */
+  subscribers: number | null
+  /** Largest of the two, for ranking only. */
+  audienceSize: number | null
   engagementRate: number | null
   averageViews: number | null
   turnaroundDays: number | null
@@ -81,46 +111,96 @@ export type AdminCreatorRow = {
   blacklisted: boolean
 }
 
-function platformRow(row: Record<string, unknown>): PlatformRow {
+const PLATFORM_ORDER: Record<string, number> = { instagram: 0, youtube: 1, tiktok: 2 }
+
+function platformFromJson(value: unknown): PlatformRow {
+  const row = (value ?? {}) as Record<string, unknown>
+  return {
+    platform: row.platform as SupportedPlatform,
+    channelName: String(row.channelName ?? row.channel_name ?? ""),
+    url: String(row.url ?? ""),
+    followers: numeric(row.followers),
+    subscribers: numeric(row.subscribers),
+    audienceSize: numeric(row.audienceSize ?? row.audience_size),
+    averageViews: numeric(row.averageViews ?? row.average_views),
+    averageLikes: numeric(row.averageLikes ?? row.average_likes),
+    engagementRate: numeric(row.engagementRate ?? row.engagement_rate),
+    isPrimary: Boolean(row.isPrimary ?? row.is_primary),
+  }
+}
+
+/** Rows straight off creator_platforms, used by the profile page. */
+function platformFromTable(row: Record<string, unknown>): PlatformRow {
   return {
     platform: row.platform as SupportedPlatform,
     channelName: String(row.channel_name ?? ""),
     url: String(row.url ?? ""),
-    followers: row.followers == null ? null : Number(row.followers),
-    averageViews: row.average_views == null ? null : Number(row.average_views),
-    averageLikes: row.average_likes == null ? null : Number(row.average_likes),
-    engagementRate: row.engagement_rate == null ? null : Number(row.engagement_rate),
+    followers: numeric(row.followers),
+    subscribers: numeric(row.subscribers),
+    audienceSize: numeric(row.audience_size),
+    averageViews: numeric(row.average_views),
+    averageLikes: numeric(row.average_likes),
+    engagementRate: numeric(row.engagement_rate),
     isPrimary: Boolean(row.is_primary),
   }
 }
 
-/** The headline follower number is the largest across the creator's platforms. */
-function headlineFollowers(platforms: PlatformRow[]): number | null {
-  const values = platforms.map((entry) => entry.followers).filter((value): value is number => value != null)
-  return values.length ? Math.max(...values) : null
+function numeric(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
 }
 
-function headlineEngagement(platforms: PlatformRow[]): number | null {
-  const values = platforms
-    .map((entry) => entry.engagementRate)
-    .filter((value): value is number => value != null)
-  if (!values.length) return null
-  return values.reduce((sum, value) => sum + value, 0) / values.length
+function isoOrNull(value: unknown): string | null {
+  if (!value) return null
+  const date = new Date(String(value))
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
-function headlineViews(platforms: PlatformRow[]): number | null {
-  const values = platforms.map((entry) => entry.averageViews).filter((value): value is number => value != null)
-  return values.length ? Math.max(...values) : null
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String).filter((entry) => entry.trim() !== "") : []
 }
+
+export const CREATOR_SORTS = [
+  { value: "creator_code", label: "Creator code" },
+  { value: "name", label: "Name" },
+  { value: "followers", label: "Followers" },
+  { value: "subscribers", label: "Subscribers" },
+  { value: "engagement", label: "Engagement rate" },
+  { value: "views", label: "Average views" },
+  { value: "rate", label: "Reel rate" },
+  { value: "turnaround", label: "Turnaround" },
+  { value: "added", label: "Recently added" },
+  { value: "updated", label: "Recently updated" },
+] as const
+
+export type CreatorSort = (typeof CREATOR_SORTS)[number]["value"]
+
+/** Which sorts read better newest-first when the operator has not picked a direction. */
+export const DEFAULT_DESCENDING: CreatorSort[] = [
+  "followers",
+  "subscribers",
+  "engagement",
+  "views",
+  "rate",
+  "added",
+  "updated",
+]
 
 export type CreatorFilters = {
   search?: string
   status?: string
+  verification?: string
   creatorType?: string
   primaryCategory?: string
   secondaryCategory?: string
+  niche?: string
+  contentType?: string
   audienceGender?: string
   ageGroup?: string
+  audienceCountry?: string
+  audienceCity?: string
+  audienceInterest?: string
   country?: string
   state?: string
   city?: string
@@ -128,209 +208,237 @@ export type CreatorFilters = {
   platform?: string
   followersMin?: number | null
   followersMax?: number | null
+  subscribersMin?: number | null
+  subscribersMax?: number | null
   engagementMin?: number | null
+  engagementMax?: number | null
   viewsMin?: number | null
+  viewsMax?: number | null
   rateMin?: number | null
   rateMax?: number | null
   turnaroundMax?: number | null
   brandDeals?: boolean
   affiliate?: boolean
   clipping?: boolean
+  blacklisted?: boolean
 }
 
-const AGE_COLUMN: Record<string, string> = {
-  "13-17": "age_13_17_pct",
-  "18-24": "age_18_24_pct",
-  "25-34": "age_25_34_pct",
-  "35-44": "age_35_44_pct",
-  "45+": "age_45_plus_pct",
+export type CreatorQuery = CreatorFilters & {
+  sort?: CreatorSort
+  direction?: "asc" | "desc"
+  page?: number
+  pageSize?: number
+}
+
+export type CreatorFacets = {
+  statuses: string[]
+  verifications: string[]
+  creatorTypes: string[]
+  primaryCategories: string[]
+  secondaryCategories: string[]
+  niches: string[]
+  contentTypes: string[]
+  countries: string[]
+  states: string[]
+  cities: string[]
+  languages: string[]
+  audienceCountries: string[]
+  audienceCities: string[]
+  audienceInterests: string[]
+  platforms: string[]
 }
 
 export type CreatorDatabaseResult = {
   rows: AdminCreatorRow[]
   total: number
-  facets: {
-    statuses: string[]
-    creatorTypes: string[]
-    primaryCategories: string[]
-    secondaryCategories: string[]
-    countries: string[]
-    states: string[]
-    cities: string[]
-    languages: string[]
+  page: number
+  pageSize: number
+  pageCount: number
+  sort: CreatorSort
+  direction: "asc" | "desc"
+}
+
+export const CREATOR_PAGE_SIZES = [25, 50, 100] as const
+const DEFAULT_PAGE_SIZE = 25
+
+/** Filters go to the database as one jsonb argument; absent keys mean "no constraint". */
+function filterPayload(query: CreatorQuery): Record<string, unknown> {
+  const payload: Record<string, unknown> = {}
+  const put = (key: string, value: unknown) => {
+    if (value === null || value === undefined) return
+    if (typeof value === "string" && value.trim() === "") return
+    payload[key] = typeof value === "string" ? value.trim() : value
+  }
+  put("search", query.search)
+  put("status", query.status)
+  put("verification", query.verification)
+  put("creatorType", query.creatorType)
+  put("primaryCategory", query.primaryCategory)
+  put("secondaryCategory", query.secondaryCategory)
+  put("niche", query.niche)
+  put("contentType", query.contentType)
+  put("audienceGender", query.audienceGender)
+  put("ageGroup", query.ageGroup)
+  put("audienceCountry", query.audienceCountry)
+  put("audienceCity", query.audienceCity)
+  put("audienceInterest", query.audienceInterest)
+  put("country", query.country)
+  put("state", query.state)
+  put("city", query.city)
+  put("language", query.language)
+  put("platform", query.platform)
+  put("followersMin", query.followersMin)
+  put("followersMax", query.followersMax)
+  put("subscribersMin", query.subscribersMin)
+  put("subscribersMax", query.subscribersMax)
+  put("engagementMin", query.engagementMin)
+  put("engagementMax", query.engagementMax)
+  put("viewsMin", query.viewsMin)
+  put("viewsMax", query.viewsMax)
+  put("rateMin", query.rateMin)
+  put("rateMax", query.rateMax)
+  put("turnaroundMax", query.turnaroundMax)
+  if (query.brandDeals) payload.brandDeals = true
+  if (query.affiliate) payload.affiliate = true
+  if (query.clipping) payload.clipping = true
+  if (query.blacklisted !== undefined) payload.blacklisted = query.blacklisted
+  return payload
+}
+
+function creatorRowFromJson(value: unknown): AdminCreatorRow {
+  const row = (value ?? {}) as Record<string, unknown>
+  const platforms = (Array.isArray(row.platform_rows) ? row.platform_rows : [])
+    .map(platformFromJson)
+    .filter((entry) => Boolean(entry.platform))
+    .sort(
+      (a, b) =>
+        Number(b.isPrimary) - Number(a.isPrimary) ||
+        (PLATFORM_ORDER[a.platform] ?? 9) - (PLATFORM_ORDER[b.platform] ?? 9)
+    )
+  return {
+    id: String(row.id ?? ""),
+    creatorCode: String(row.creator_code ?? ""),
+    name: String(row.name ?? ""),
+    status: String(row.status ?? ""),
+    verificationStatus: String(row.verification_status ?? ""),
+    city: String(row.city ?? ""),
+    state: String(row.state ?? ""),
+    country: String(row.country ?? ""),
+    primaryCategory: String(row.primary_category ?? row.niche ?? ""),
+    secondaryCategories: strings(row.secondary_categories),
+    niche: String(row.niche ?? ""),
+    creatorType: String(row.creator_type ?? ""),
+    languages: strings(row.languages),
+    contentTypes: strings(row.content_types),
+    isDemo: Boolean(row.is_demo),
+    createdAt: isoOrNull(row.created_at) ?? "",
+    updatedAt: isoOrNull(row.updated_at) ?? "",
+    archivedAt: isoOrNull(row.archived_at),
+    platforms,
+    followers: numeric(row.followers),
+    subscribers: numeric(row.subscribers),
+    audienceSize: numeric(row.audience_size),
+    engagementRate: numeric(row.engagement_rate),
+    averageViews: numeric(row.average_views),
+    turnaroundDays: numeric(row.turnaround_days),
+    availableForBrandDeals: (row.available_for_brand_deals as boolean | null) ?? null,
+    availableForAffiliate: (row.available_for_affiliate as boolean | null) ?? null,
+    availableForClipping: (row.available_for_clipping as boolean | null) ?? null,
+    reelRate: numeric(row.reel_rate),
+    rateCurrency: String(row.rate_currency ?? "INR"),
+    blacklisted: Boolean(row.blacklisted),
   }
 }
 
 /**
- * Loads the creator database with search and filters applied.
+ * One page of the creator database.
  *
- * Search spans the creator record, the private contact row and every platform channel, so
- * it is resolved as three id lookups and then intersected. Filters that live on child tables
- * are resolved the same way. Everything is database-backed; nothing is filtered in the page.
+ * Search, every filter, the sort and the page window are all resolved by
+ * public.admin_creator_search, which returns the page plus the matching total in a single
+ * statement. The previous implementation paged every creator and every child table into this
+ * process and filtered in JavaScript, which cannot hold up as the network grows.
  */
-export async function creatorDatabase(filters: CreatorFilters = {}): Promise<CreatorDatabaseResult> {
+export async function creatorDatabase(query: CreatorQuery = {}): Promise<CreatorDatabaseResult> {
   const supabase = await client()
 
-  const creators = await selectAll<Record<string, unknown>>(
-    supabase,
-    "creators",
-    "id, creator_code, name, status, verification_status, city, state, country, primary_category, secondary_categories, creator_type, languages, is_demo, updated_at, niche"
-  )
-  const platforms = await selectAll<Record<string, unknown>>(
-    supabase,
-    "creator_platforms",
-    "creator_id, platform, channel_name, url, followers, average_views, average_likes, engagement_rate, is_primary"
-  )
-  const [rates, availability, audience, internal, contacts] = await Promise.all([
-    selectAll<Record<string, unknown>>(supabase, "creator_rates", "creator_id, currency, reel_rate"),
-    selectAll<Record<string, unknown>>(
-      supabase,
-      "creator_availability",
-      "creator_id, turnaround_days, available_for_brand_deals, available_for_affiliate, available_for_clipping"
-    ),
-    selectAll<Record<string, unknown>>(
-      supabase,
-      "creator_audience",
-      "creator_id, gender_male_pct, gender_female_pct, age_13_17_pct, age_18_24_pct, age_25_34_pct, age_35_44_pct, age_45_plus_pct, top_countries, top_states, top_cities, languages"
-    ),
-    selectAll<Record<string, unknown>>(supabase, "creator_internal", "creator_id, blacklisted"),
-    // Email search needs the private table. It is admin-only at the policy level, so a
-    // brand session returns nothing here rather than leaking addresses.
-    filters.search
-      ? selectAll<Record<string, unknown>>(supabase, "creator_contacts", "creator_id, email")
-      : Promise.resolve([] as Record<string, unknown>[]),
-  ])
+  const sort: CreatorSort = CREATOR_SORTS.some((option) => option.value === query.sort)
+    ? (query.sort as CreatorSort)
+    : "creator_code"
+  const direction = query.direction ?? (DEFAULT_DESCENDING.includes(sort) ? "desc" : "asc")
+  const pageSize = CREATOR_PAGE_SIZES.includes((query.pageSize ?? 0) as (typeof CREATOR_PAGE_SIZES)[number])
+    ? (query.pageSize as number)
+    : DEFAULT_PAGE_SIZE
+  const requestedPage = Math.max(1, Math.trunc(query.page ?? 1))
 
-  const platformsByCreator = new Map<string, PlatformRow[]>()
-  for (const row of platforms) {
-    const id = String(row.creator_id)
-    const list = platformsByCreator.get(id) ?? []
-    list.push(platformRow(row))
-    platformsByCreator.set(id, list)
-  }
-  const rateByCreator = new Map(rates.map((row) => [String(row.creator_id), row] as const))
-  const availabilityByCreator = new Map(availability.map((row) => [String(row.creator_id), row] as const))
-  const audienceByCreator = new Map(audience.map((row) => [String(row.creator_id), row] as const))
-  const internalByCreator = new Map(internal.map((row) => [String(row.creator_id), row] as const))
-  const emailByCreator = new Map(contacts.map((row) => [String(row.creator_id), String(row.email ?? "")] as const))
-
-  const all: AdminCreatorRow[] = creators.map((row) => {
-    const id = String(row.id)
-    const creatorPlatforms = (platformsByCreator.get(id) ?? []).sort(
-      (a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.platform.localeCompare(b.platform)
-    )
-    const rate = rateByCreator.get(id)
-    const avail = availabilityByCreator.get(id)
-    return {
-      id,
-      creatorCode: String(row.creator_code ?? ""),
-      name: String(row.name ?? ""),
-      status: String(row.status ?? ""),
-      verificationStatus: String(row.verification_status ?? ""),
-      city: String(row.city ?? ""),
-      state: String(row.state ?? ""),
-      country: String(row.country ?? ""),
-      primaryCategory: String(row.primary_category ?? "") || String(row.niche ?? ""),
-      secondaryCategories: (row.secondary_categories as string[]) ?? [],
-      creatorType: String(row.creator_type ?? ""),
-      languages: (row.languages as string[]) ?? [],
-      isDemo: Boolean(row.is_demo),
-      updatedAt: row.updated_at ? new Date(String(row.updated_at)).toISOString() : "",
-      platforms: creatorPlatforms,
-      followers: headlineFollowers(creatorPlatforms),
-      engagementRate: headlineEngagement(creatorPlatforms),
-      averageViews: headlineViews(creatorPlatforms),
-      turnaroundDays: avail?.turnaround_days == null ? null : Number(avail.turnaround_days),
-      availableForBrandDeals: (avail?.available_for_brand_deals as boolean | null) ?? null,
-      availableForAffiliate: (avail?.available_for_affiliate as boolean | null) ?? null,
-      availableForClipping: (avail?.available_for_clipping as boolean | null) ?? null,
-      reelRate: rate?.reel_rate == null ? null : Number(rate.reel_rate),
-      rateCurrency: String(rate?.currency ?? "INR"),
-      blacklisted: Boolean(internalByCreator.get(id)?.blacklisted),
-    }
-  })
-
-  const facets = {
-    statuses: unique(all.map((row) => row.status)),
-    creatorTypes: unique(all.map((row) => row.creatorType)),
-    primaryCategories: unique(all.map((row) => row.primaryCategory)),
-    secondaryCategories: unique(all.flatMap((row) => row.secondaryCategories)),
-    countries: unique(all.map((row) => row.country)),
-    states: unique(all.map((row) => row.state)),
-    cities: unique(all.map((row) => row.city)),
-    languages: unique(all.flatMap((row) => row.languages)),
+  const payload = {
+    ...filterPayload(query),
+    sort,
+    direction,
+    limit: pageSize,
+    offset: (requestedPage - 1) * pageSize,
   }
 
-  const needle = filters.search?.trim().toLowerCase() ?? ""
-  const handleNeedle = needle.replace(/^@+/, "")
+  const { data, error } = await supabase.rpc("admin_creator_search", { p_filters: payload })
+  if (error) throw new Error(`admin_creator_search: ${error.message}`)
 
-  const rows = all.filter((row) => {
-    if (needle) {
-      const email = emailByCreator.get(row.id)?.toLowerCase() ?? ""
-      const matched =
-        row.name.toLowerCase().includes(needle) ||
-        row.creatorCode.toLowerCase().includes(needle) ||
-        email.includes(needle) ||
-        row.platforms.some(
-          (entry) =>
-            normaliseHandle(entry.channelName).includes(handleNeedle) ||
-            entry.url.toLowerCase().includes(needle)
-        )
-      if (!matched) return false
-    }
-    if (filters.status && row.status !== filters.status) return false
-    if (filters.creatorType && row.creatorType !== filters.creatorType) return false
-    if (filters.primaryCategory && row.primaryCategory !== filters.primaryCategory) return false
-    if (filters.secondaryCategory && !row.secondaryCategories.includes(filters.secondaryCategory)) return false
-    if (filters.country && row.country !== filters.country) return false
-    if (filters.state && row.state !== filters.state) return false
-    if (filters.city && row.city !== filters.city) return false
-    if (filters.language && !row.languages.includes(filters.language)) return false
-    if (filters.platform && !row.platforms.some((entry) => entry.platform === filters.platform)) return false
+  const result = (data ?? {}) as { total?: number; rows?: unknown[] }
+  const total = Number(result.total ?? 0)
+  const pageCount = Math.max(1, Math.ceil(total / pageSize))
 
-    if (filters.audienceGender || filters.ageGroup) {
-      const aud = audienceByCreator.get(row.id)
-      if (!aud) return false
-      if (filters.audienceGender === "female" && Number(aud.gender_female_pct ?? 0) <= 50) return false
-      if (filters.audienceGender === "male" && Number(aud.gender_male_pct ?? 0) <= 50) return false
-      if (filters.ageGroup) {
-        const column = AGE_COLUMN[filters.ageGroup]
-        // The dominant age group is the largest recorded bucket for that creator.
-        const buckets = Object.values(AGE_COLUMN).map((key) => Number(aud[key] ?? 0))
-        const value = Number(aud[column] ?? 0)
-        if (!value || value < Math.max(...buckets)) return false
-      }
-    }
+  // A filter change can leave the operator past the end of the new result set. Re-ask for the
+  // last page rather than showing an empty table that looks like "no matches".
+  if (requestedPage > pageCount && total > 0) {
+    return creatorDatabase({ ...query, page: pageCount, pageSize, sort, direction })
+  }
 
-    if (filters.followersMin != null && (row.followers == null || row.followers < filters.followersMin)) return false
-    if (filters.followersMax != null && (row.followers == null || row.followers > filters.followersMax)) return false
-    if (filters.engagementMin != null && (row.engagementRate == null || row.engagementRate < filters.engagementMin)) return false
-    if (filters.viewsMin != null && (row.averageViews == null || row.averageViews < filters.viewsMin)) return false
-    if (filters.rateMin != null && (row.reelRate == null || row.reelRate < filters.rateMin)) return false
-    if (filters.rateMax != null && (row.reelRate == null || row.reelRate > filters.rateMax)) return false
-    if (filters.turnaroundMax != null && (row.turnaroundDays == null || row.turnaroundDays > filters.turnaroundMax)) return false
-    if (filters.brandDeals && row.availableForBrandDeals !== true) return false
-    if (filters.affiliate && row.availableForAffiliate !== true) return false
-    if (filters.clipping && row.availableForClipping !== true) return false
-    return true
-  })
-
-  rows.sort((a, b) => a.creatorCode.localeCompare(b.creatorCode))
-  return { rows, total: all.length, facets }
+  return {
+    rows: (result.rows ?? []).map(creatorRowFromJson),
+    total,
+    page: Math.min(requestedPage, pageCount),
+    pageSize,
+    pageCount,
+    sort,
+    direction,
+  }
 }
 
-function unique(values: string[]): string[] {
-  return [...new Set(values.filter((value) => value.trim() !== ""))].sort((a, b) => a.localeCompare(b))
+/** Distinct filter values, queried independently of the current page. */
+export async function creatorFacets(): Promise<CreatorFacets> {
+  const supabase = await client()
+  const { data, error } = await supabase.rpc("admin_creator_facets")
+  if (error) throw new Error(`admin_creator_facets: ${error.message}`)
+  const row = (data ?? {}) as Record<string, unknown>
+  return {
+    statuses: strings(row.statuses),
+    verifications: strings(row.verifications),
+    creatorTypes: strings(row.creatorTypes),
+    primaryCategories: strings(row.primaryCategories),
+    secondaryCategories: strings(row.secondaryCategories),
+    niches: strings(row.niches),
+    contentTypes: strings(row.contentTypes),
+    countries: strings(row.countries),
+    states: strings(row.states),
+    cities: strings(row.cities),
+    languages: strings(row.languages),
+    audienceCountries: strings(row.audienceCountries),
+    audienceCities: strings(row.audienceCities),
+    audienceInterests: strings(row.audienceInterests),
+    platforms: strings(row.platforms),
+  }
 }
 
 export type AdminCreatorDetail = {
-  creator: AdminCreatorRow & { bio: string; niche: string; gender: string | null }
+  creator: AdminCreatorRow & { bio: string; gender: string | null; subNiches: string[] }
   contact: { email: string | null; phone: string | null; dateOfBirth: string | null }
   audience: Record<string, unknown> | null
   rates: Record<string, unknown> | null
   availability: Record<string, unknown> | null
   internal: Record<string, unknown> | null
-  performance: Record<string, unknown>[]
+  performance: PerformanceRecord[]
+  performanceSummary: CreatorPerformanceSummary
+  deliverables: DeliverableRecord[]
+  reliability: ReliabilitySummary | null
+  completeness: Completeness
   campaignCount: number
 }
 
@@ -347,68 +455,129 @@ export async function adminCreatorDetail(idOrCode: string): Promise<AdminCreator
   if (!creatorRow) return null
 
   const id = String((creatorRow as Record<string, unknown>).id)
-  const [platformsResult, contact, audience, rates, availability, internal, performance, links] = await Promise.all([
-    supabase.from("creator_platforms").select("*").eq("creator_id", id),
-    supabase.from("creator_contacts").select("*").eq("creator_id", id).maybeSingle(),
-    supabase.from("creator_audience").select("*").eq("creator_id", id).maybeSingle(),
-    supabase.from("creator_rates").select("*").eq("creator_id", id).maybeSingle(),
-    supabase.from("creator_availability").select("*").eq("creator_id", id).maybeSingle(),
-    supabase.from("creator_internal").select("*").eq("creator_id", id).maybeSingle(),
-    supabase.from("creator_performance").select("*").eq("creator_id", id).order("created_at", { ascending: false }),
-    supabase.from("campaign_creators").select("id", { count: "exact", head: true }).eq("creator_id", id),
-  ])
+  const [platformsResult, contact, audience, rates, availability, internal, performance, deliverables, links] =
+    await Promise.all([
+      supabase.from("creator_platforms").select("*").eq("creator_id", id),
+      supabase.from("creator_contacts").select("*").eq("creator_id", id).maybeSingle(),
+      supabase.from("creator_audience").select("*").eq("creator_id", id).maybeSingle(),
+      supabase.from("creator_rates").select("*").eq("creator_id", id).maybeSingle(),
+      supabase.from("creator_availability").select("*").eq("creator_id", id).maybeSingle(),
+      supabase.from("creator_internal").select("*").eq("creator_id", id).maybeSingle(),
+      // Ordered newest snapshot first. Rows are history, so nothing is deduplicated here.
+      supabase
+        .from("creator_performance")
+        .select("*")
+        .eq("creator_id", id)
+        .order("snapshot_at", { ascending: false })
+        .order("created_at", { ascending: false }),
+      supabase.from("creator_deliverables").select("*").eq("creator_id", id).order("created_at", { ascending: false }),
+      supabase.from("campaign_creators").select("id", { count: "exact", head: true }).eq("creator_id", id),
+    ])
 
   const row = creatorRow as Record<string, unknown>
   const creatorPlatforms = ((platformsResult.data ?? []) as Record<string, unknown>[])
-    .map(platformRow)
-    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.platform.localeCompare(b.platform))
+    .map(platformFromTable)
+    .sort(
+      (a, b) =>
+        Number(b.isPrimary) - Number(a.isPrimary) ||
+        (PLATFORM_ORDER[a.platform] ?? 9) - (PLATFORM_ORDER[b.platform] ?? 9)
+    )
   const rate = (rates.data ?? null) as Record<string, unknown> | null
   const avail = (availability.data ?? null) as Record<string, unknown> | null
   const contactRow = (contact.data ?? null) as Record<string, unknown> | null
+  const internalRow = (internal.data ?? null) as Record<string, unknown> | null
+  const audienceRow = (audience.data ?? null) as Record<string, unknown> | null
+
+  const performanceRows = (performance.data ?? []) as Record<string, unknown>[]
+  const campaignIds = [...new Set(performanceRows.map((entry) => entry.campaign_id).filter(Boolean).map(String))]
+  const campaignNames = new Map<string, string>()
+  if (campaignIds.length) {
+    const { data: campaigns } = await supabase.from("campaigns").select("id, name").in("id", campaignIds)
+    for (const campaign of (campaigns ?? []) as Record<string, unknown>[]) {
+      campaignNames.set(String(campaign.id), String(campaign.name ?? ""))
+    }
+  }
+
+  const records = performanceRows.map((entry) => performanceRecord(entry, campaignNames))
+  const deliverableRows = ((deliverables.data ?? []) as Record<string, unknown>[]).map(deliverableRecord)
+
+  const creator = {
+    id,
+    creatorCode: String(row.creator_code ?? ""),
+    name: String(row.name ?? ""),
+    status: String(row.status ?? ""),
+    verificationStatus: String(row.verification_status ?? ""),
+    city: String(row.city ?? ""),
+    state: String(row.state ?? ""),
+    country: String(row.country ?? ""),
+    primaryCategory: String(row.primary_category ?? "") || String(row.niche ?? ""),
+    secondaryCategories: strings(row.secondary_categories),
+    niche: String(row.niche ?? ""),
+    creatorType: String(row.creator_type ?? ""),
+    languages: strings(row.languages),
+    contentTypes: strings(row.content_types),
+    isDemo: Boolean(row.is_demo),
+    createdAt: isoOrNull(row.created_at) ?? "",
+    updatedAt: isoOrNull(row.updated_at) ?? "",
+    archivedAt: isoOrNull(row.archived_at),
+    platforms: creatorPlatforms,
+    followers: headline(creatorPlatforms, (entry) => entry.followers, "max"),
+    subscribers: headline(creatorPlatforms, (entry) => entry.subscribers, "max"),
+    audienceSize: headline(creatorPlatforms, (entry) => entry.audienceSize, "max"),
+    engagementRate: headline(creatorPlatforms, (entry) => entry.engagementRate, "mean"),
+    averageViews: headline(creatorPlatforms, (entry) => entry.averageViews, "max"),
+    turnaroundDays: numeric(avail?.turnaround_days),
+    availableForBrandDeals: (avail?.available_for_brand_deals as boolean | null) ?? null,
+    availableForAffiliate: (avail?.available_for_affiliate as boolean | null) ?? null,
+    availableForClipping: (avail?.available_for_clipping as boolean | null) ?? null,
+    reelRate: numeric(rate?.reel_rate),
+    rateCurrency: String(rate?.currency ?? "INR"),
+    blacklisted: Boolean(internalRow?.blacklisted),
+    bio: String(row.bio ?? ""),
+    gender: (row.gender as string | null) ?? null,
+    subNiches: strings(row.sub_niches),
+  }
+
+  const contactDetails = {
+    email: (contactRow?.email as string | null) ?? null,
+    phone: (contactRow?.phone as string | null) ?? null,
+    dateOfBirth: (contactRow?.date_of_birth as string | null) ?? null,
+  }
 
   return {
-    creator: {
-      id,
-      creatorCode: String(row.creator_code ?? ""),
-      name: String(row.name ?? ""),
-      status: String(row.status ?? ""),
-      verificationStatus: String(row.verification_status ?? ""),
-      city: String(row.city ?? ""),
-      state: String(row.state ?? ""),
-      country: String(row.country ?? ""),
-      primaryCategory: String(row.primary_category ?? "") || String(row.niche ?? ""),
-      secondaryCategories: (row.secondary_categories as string[]) ?? [],
-      creatorType: String(row.creator_type ?? ""),
-      languages: (row.languages as string[]) ?? [],
-      isDemo: Boolean(row.is_demo),
-      updatedAt: row.updated_at ? new Date(String(row.updated_at)).toISOString() : "",
-      platforms: creatorPlatforms,
-      followers: headlineFollowers(creatorPlatforms),
-      engagementRate: headlineEngagement(creatorPlatforms),
-      averageViews: headlineViews(creatorPlatforms),
-      turnaroundDays: avail?.turnaround_days == null ? null : Number(avail.turnaround_days),
-      availableForBrandDeals: (avail?.available_for_brand_deals as boolean | null) ?? null,
-      availableForAffiliate: (avail?.available_for_affiliate as boolean | null) ?? null,
-      availableForClipping: (avail?.available_for_clipping as boolean | null) ?? null,
-      reelRate: rate?.reel_rate == null ? null : Number(rate.reel_rate),
-      rateCurrency: String(rate?.currency ?? "INR"),
-      blacklisted: Boolean((internal.data as Record<string, unknown> | null)?.blacklisted),
-      bio: String(row.bio ?? ""),
-      niche: String(row.niche ?? ""),
-      gender: (row.gender as string | null) ?? null,
-    },
-    contact: {
-      email: (contactRow?.email as string | null) ?? null,
-      phone: (contactRow?.phone as string | null) ?? null,
-      dateOfBirth: (contactRow?.date_of_birth as string | null) ?? null,
-    },
-    audience: (audience.data ?? null) as Record<string, unknown> | null,
+    creator,
+    contact: contactDetails,
+    audience: audienceRow,
     rates: rate,
     availability: avail,
-    internal: (internal.data ?? null) as Record<string, unknown> | null,
-    performance: (performance.data ?? []) as Record<string, unknown>[],
+    internal: internalRow,
+    performance: records,
+    performanceSummary: summarisePerformance(records),
+    deliverables: deliverableRows,
+    reliability: summariseReliability(deliverableRows),
+    completeness: creatorCompleteness({
+      creator,
+      contact: contactDetails,
+      platforms: creatorPlatforms,
+      audience: audienceRow,
+      rates: rate,
+      availability: avail,
+      internal: internalRow,
+    }),
     campaignCount: links.count ?? 0,
   }
+}
+
+/** Headline number across platforms: the largest count, or the mean for a rate. */
+function headline(
+  platforms: PlatformRow[],
+  pick: (entry: PlatformRow) => number | null,
+  mode: "max" | "mean"
+): number | null {
+  const values = platforms.map(pick).filter((value): value is number => value != null)
+  if (!values.length) return null
+  if (mode === "max") return Math.max(...values)
+  return values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
 // ---------------------------------------------------------------------------
@@ -677,12 +846,17 @@ export async function executeImport(
     if (!creatorId) continue
     const primary = primaryPlatform(row)
     for (const platform of row.platforms) {
+      // YouTube counts subscribers, the others count followers. The CSV already separates
+      // them by column name; the database keeps them apart too, so a sort by followers never
+      // silently ranks a subscriber count alongside them.
+      const isYouTube = platform.platform === "youtube"
       platformRows.push({
         creator_id: creatorId,
         platform: platform.platform,
         channel_name: platform.channelName,
         url: platform.url,
-        followers: platform.followers,
+        followers: isYouTube ? null : platform.followers,
+        subscribers: isYouTube ? platform.followers : null,
         average_views: platform.averageViews,
         average_likes: platform.averageLikes,
         engagement_rate: platform.engagementRate,
@@ -968,11 +1142,14 @@ export type CreatorPerformanceRow = {
   creatorId: string
   creatorCode: string
   name: string
+  records: number
   campaigns: number
   views: number | null
   engagement: number | null
+  engagementRate: number | null
   conversions: number | null
   revenue: number | null
+  spend: number | null
   repeatSelections: number
   lastPublishedAt: string | null
 }
@@ -981,76 +1158,101 @@ export type CreatorPerformanceOverview = {
   creators: number
   withData: number
   rows: CreatorPerformanceRow[]
-  totals: { campaigns: number; views: number | null; conversions: number | null; revenue: number | null }
+  platforms: { key: string; records: number; views: number | null; engagementRate: number | null }[]
+  categories: { key: string; records: number; views: number | null; engagementRate: number | null }[]
+  contentTypes: { key: string; records: number; views: number | null; engagementRate: number | null }[]
+  totals: CreatorPerformanceSummary["totals"] & { campaigns: number; records: number }
 }
 
 /**
  * Aggregates whatever the campaign systems have written to creator_performance.
  *
- * Every figure is a sum or max of stored rows. Nothing is modelled or estimated, so a creator
- * with no completed campaign contributes nothing and the page says so instead of showing zero
- * as though it were a measurement.
+ * Every figure is a sum or an average of stored rows. Nothing is modelled or estimated, so a
+ * creator with no completed campaign contributes nothing and the page says so instead of
+ * showing zero as though it were a measurement.
+ *
+ * Only the performance table is read in full; creator names are then fetched for the creators
+ * that actually appear in it, rather than the whole network.
  */
 export async function creatorPerformanceOverview(): Promise<CreatorPerformanceOverview> {
   const supabase = await client()
-  const [creators, performance] = await Promise.all([
-    selectAll<Record<string, unknown>>(supabase, "creators", "id, creator_code, name"),
-    selectAll<Record<string, unknown>>(
-      supabase,
-      "creator_performance",
-      "creator_id, campaign_id, views, engagement, conversions, revenue, repeat_selection, published_at"
-    ),
+  const [{ count: creatorCount }, performance] = await Promise.all([
+    supabase.from("creators").select("id", { count: "exact", head: true }),
+    selectAll<Record<string, unknown>>(supabase, "creator_performance", "*"),
   ])
 
-  const nameById = new Map(creators.map((row) => [String(row.id), String(row.name ?? "")] as const))
-  const codeById = new Map(creators.map((row) => [String(row.id), String(row.creator_code ?? "")] as const))
-
-  const byCreator = new Map<string, CreatorPerformanceRow>()
-  const sum = (current: number | null, value: unknown) => {
-    if (value == null) return current
-    const parsed = Number(value)
-    if (!Number.isFinite(parsed)) return current
-    return (current ?? 0) + parsed
+  const creatorIds = [...new Set(performance.map((row) => String(row.creator_id)))]
+  const nameById = new Map<string, string>()
+  const codeById = new Map<string, string>()
+  for (const batch of chunk(creatorIds, 200)) {
+    const { data } = await supabase.from("creators").select("id, creator_code, name").in("id", batch)
+    for (const row of (data ?? []) as Record<string, unknown>[]) {
+      nameById.set(String(row.id), String(row.name ?? ""))
+      codeById.set(String(row.id), String(row.creator_code ?? ""))
+    }
   }
 
-  for (const row of performance) {
-    const creatorId = String(row.creator_id)
-    const entry =
-      byCreator.get(creatorId) ??
-      ({
-        creatorId,
-        creatorCode: codeById.get(creatorId) ?? "",
-        name: nameById.get(creatorId) ?? "",
-        campaigns: 0,
-        views: null,
-        engagement: null,
-        conversions: null,
-        revenue: null,
-        repeatSelections: 0,
-        lastPublishedAt: null,
-      } satisfies CreatorPerformanceRow)
-    entry.campaigns += 1
-    entry.views = sum(entry.views, row.views)
-    entry.engagement = sum(entry.engagement, row.engagement)
-    entry.conversions = sum(entry.conversions, row.conversions)
-    entry.revenue = sum(entry.revenue, row.revenue)
-    if (row.repeat_selection === true) entry.repeatSelections += 1
-    const published = row.published_at ? new Date(String(row.published_at)).toISOString() : null
-    if (published && (!entry.lastPublishedAt || published > entry.lastPublishedAt)) entry.lastPublishedAt = published
-    byCreator.set(creatorId, entry)
+  const records = performance.map((row) => performanceRecord(row))
+  const summary = summarisePerformance(records)
+
+  // records is mapped one to one from performance, so the row at the same index carries the
+  // creator id that PerformanceRecord itself does not hold.
+  const byCreator = new Map<string, PerformanceRecord[]>()
+  records.forEach((record, index) => {
+    const creatorId = String(performance[index].creator_id ?? "")
+    const list = byCreator.get(creatorId) ?? []
+    list.push(record)
+    byCreator.set(creatorId, list)
+  })
+
+  const sum = (values: (number | null)[]) => {
+    const present = values.filter((value): value is number => value != null)
+    return present.length ? present.reduce((total, value) => total + value, 0) : null
+  }
+  const mean = (values: (number | null)[]) => {
+    const present = values.filter((value): value is number => value != null)
+    return present.length ? present.reduce((total, value) => total + value, 0) / present.length : null
   }
 
-  const rows = [...byCreator.values()].sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || a.name.localeCompare(b.name))
+  const rows: CreatorPerformanceRow[] = [...byCreator.entries()]
+    .map(([creatorId, list]) => ({
+      creatorId,
+      creatorCode: codeById.get(creatorId) ?? "",
+      name: nameById.get(creatorId) ?? "",
+      records: list.length,
+      campaigns: new Set(list.map((record) => record.campaignId).filter(Boolean)).size,
+      views: sum(list.map((record) => record.views)),
+      engagement: sum(list.map((record) => record.engagement)),
+      engagementRate: mean(list.map((record) => record.engagementRate)),
+      conversions: sum(list.map((record) => record.conversions)),
+      revenue: sum(list.map((record) => record.revenue)),
+      spend: sum(list.map((record) => record.spend)),
+      repeatSelections: list.filter((record) => record.repeatSelection).length,
+      lastPublishedAt:
+        list
+          .map((record) => record.publishedAt)
+          .filter((value): value is string => Boolean(value))
+          .sort()
+          .pop() ?? null,
+    }))
+    .sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || a.name.localeCompare(b.name))
+
+  const slim = (groups: CreatorPerformanceSummary["byPlatform"]) =>
+    groups.map((group) => ({
+      key: group.key,
+      records: group.records,
+      views: group.views,
+      engagementRate: group.engagementRate,
+    }))
+
   return {
-    creators: creators.length,
+    creators: creatorCount ?? 0,
     withData: rows.length,
     rows,
-    totals: {
-      campaigns: rows.reduce((total, row) => total + row.campaigns, 0),
-      views: rows.reduce<number | null>((total, row) => sum(total, row.views), null),
-      conversions: rows.reduce<number | null>((total, row) => sum(total, row.conversions), null),
-      revenue: rows.reduce<number | null>((total, row) => sum(total, row.revenue), null),
-    },
+    platforms: slim(summary.byPlatform),
+    categories: slim(summary.byCategory),
+    contentTypes: slim(summary.byContentType),
+    totals: { ...summary.totals, campaigns: summary.campaigns, records: summary.records },
   }
 }
 

@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth"
 import { creatorPerformanceOverview } from "@/lib/db/admin-creators"
-import { NO_DATA_YET, showCount, showDate, showMoney, showNumber, showText } from "@/lib/admin/display"
+import { NO_DATA_YET, showCount, showDate, showMoney, showNumber, showPercent, showText } from "@/lib/admin/display"
 import { EmptyState, PageHeader, Panel } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -62,9 +62,9 @@ export default async function CreatorPerformancePage() {
           <p className="mt-1 text-2xl tabular-nums">{showNumber(overview.withData)}</p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4">
-          <p className="text-xs text-muted-foreground">Deliverables measured</p>
+          <p className="text-xs text-muted-foreground">Results recorded</p>
           <p className="mt-1 text-2xl tabular-nums">
-            {overview.totals.campaigns ? showNumber(overview.totals.campaigns) : NO_DATA_YET}
+            {overview.totals.records ? showNumber(overview.totals.records) : NO_DATA_YET}
           </p>
         </div>
         <div className="rounded-xl border border-border bg-surface p-4">
@@ -77,16 +77,18 @@ export default async function CreatorPerformancePage() {
 
       {overview.rows.length ? (
         <div className="overflow-x-auto rounded-xl border border-border">
-          <Table className="min-w-[860px]">
+          <Table className="min-w-[1080px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Creator</TableHead>
                 <TableHead>Creator Code</TableHead>
-                <TableHead className="text-right">Deliverables</TableHead>
+                <TableHead className="text-right">Records</TableHead>
+                <TableHead className="text-right">Campaigns</TableHead>
                 <TableHead className="text-right">Views</TableHead>
-                <TableHead className="text-right">Engagement</TableHead>
+                <TableHead className="text-right">Engagement rate</TableHead>
                 <TableHead className="text-right">Conversions</TableHead>
                 <TableHead className="text-right">Revenue</TableHead>
+                <TableHead className="text-right">Spend</TableHead>
                 <TableHead className="text-right">Repeat picks</TableHead>
                 <TableHead>Last published</TableHead>
               </TableRow>
@@ -103,11 +105,13 @@ export default async function CreatorPerformancePage() {
                     </a>
                   </TableCell>
                   <TableCell className="font-mono text-xs">{showText(row.creatorCode)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{showNumber(row.records)}</TableCell>
                   <TableCell className="text-right tabular-nums">{showNumber(row.campaigns)}</TableCell>
                   <TableCell className="text-right tabular-nums">{showCount(row.views)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{showCount(row.engagement)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{showPercent(row.engagementRate)}</TableCell>
                   <TableCell className="text-right tabular-nums">{showNumber(row.conversions)}</TableCell>
                   <TableCell className="text-right tabular-nums">{showMoney(row.revenue)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{showMoney(row.spend)}</TableCell>
                   <TableCell className="text-right tabular-nums">{showNumber(row.repeatSelections)}</TableCell>
                   <TableCell className="whitespace-nowrap">{showDate(row.lastPublishedAt)}</TableCell>
                 </TableRow>
@@ -126,6 +130,42 @@ export default async function CreatorPerformancePage() {
           }
         />
       )}
+
+      {overview.platforms.length || overview.categories.length || overview.contentTypes.length ? (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          {(
+            [
+              ["By platform", overview.platforms],
+              ["By campaign category", overview.categories],
+              ["By content type", overview.contentTypes],
+            ] as const
+          ).map(([title, groups]) =>
+            groups.length ? (
+              <Panel key={title} padded={false}>
+                <p className="eyebrow px-5 pt-5">{title}</p>
+                <Table className="mt-3 border-0">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Group</TableHead>
+                      <TableHead className="text-right">Views</TableHead>
+                      <TableHead className="text-right">ER</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {groups.map((group) => (
+                      <TableRow key={group.key}>
+                        <TableCell>{showText(group.key)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{showCount(group.views)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{showPercent(group.engagementRate)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Panel>
+            ) : null
+          )}
+        </div>
+      ) : null}
 
       <Panel tone="sunken">
         <h2 className="text-lg">Scores this data will produce</h2>
