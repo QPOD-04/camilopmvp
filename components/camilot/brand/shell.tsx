@@ -15,10 +15,10 @@ import { ProductShell } from "@/components/camilot/product-shell"
 const LINKS = [
   { href: "/brand/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
   { href: "/brand/campaigns", label: "Campaigns", icon: SparklesIcon },
-  { href: "/brand/discover", label: "Discover Creators", icon: UsersRoundIcon, soon: true },
-  { href: "/brand/affiliate", label: "Affiliate", icon: StoreIcon, soon: true },
-  { href: "/brand/clipping", label: "Clipping", icon: ScissorsIcon, soon: true },
-  { href: "/brand/analytics", label: "Analytics", icon: BarChart3Icon, soon: true },
+  { href: "/brand/creators", label: "Discover Creators", icon: UsersRoundIcon },
+  { href: "/brand/affiliate", label: "Affiliate", icon: StoreIcon },
+  { href: "/brand/clipping", label: "Clipping", icon: ScissorsIcon },
+  { href: "/brand/analytics", label: "Analytics", icon: BarChart3Icon },
   { href: "/brand/settings", label: "Settings", icon: SettingsIcon },
 ]
 

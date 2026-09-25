@@ -27,6 +27,7 @@ export const ADMIN_SECTIONS: AdminNavSection[] = [
       { label: "Import Creators", href: "/admin/creators/import" },
       { label: "Import History", href: "/admin/creators/imports" },
       { label: "Creator Performance", href: "/admin/creators/performance" },
+      { label: "Duplicate merges", href: "/admin/creators/merges" },
     ],
   },
   { label: "Campaigns", href: "/admin/campaigns", icon: "sparkles" },
@@ -42,6 +43,8 @@ export const ADMIN_SECTIONS: AdminNavSection[] = [
     children: [
       { label: "Users", href: "/admin/users" },
       { label: "Requests", href: "/admin/requests" },
+      { label: "Disputes", href: "/admin/disputes" },
+      { label: "Payouts", href: "/admin/payouts" },
       { label: "Feature flags", href: "/admin/controls/flags" },
       { label: "Admin log", href: "/admin/controls/log" },
     ],

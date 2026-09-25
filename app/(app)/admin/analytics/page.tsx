@@ -1,107 +1,51 @@
 import { requireAdmin } from "@/lib/auth"
 import { adminOverviewStats } from "@/lib/db/admin-modules"
+import { analyticsEventCounts } from "@/lib/product/admin"
 import { NO_VALUE, showNumber } from "@/lib/admin/display"
-import { PageHeader, Panel } from "@/components/camilot/bits"
-import { ModuleFoundation } from "@/components/camilot/admin/module-foundation"
+import { EmptyState, PageHeader, Panel, Section } from "@/components/camilot/bits"
 
 export const metadata = { title: "Analytics" }
 
-const CAPABILITIES = [
-  {
-    name: "Platform funnel",
-    detail: "Signup to onboarding to first campaign to sourcing request, measured over time.",
-    blockedOn: "event capture on the brand journey",
-  },
-  {
-    name: "Creator supply health",
-    detail: "Coverage by category, tier and geography against what campaigns are asking for.",
-    blockedOn: "a record of campaign requirements versus what was matched",
-  },
-  {
-    name: "Campaign outcome benchmarks",
-    detail: "Median views, engagement and cost per outcome by category and tier.",
-    blockedOn: "creator_performance rows",
-  },
-  {
-    name: "Revenue and retention",
-    detail: "Credit consumption, plan upgrades and repeat campaign rate per brand.",
-    blockedOn: "the payments integration",
-  },
-]
-
-/**
- * Analytics foundation.
- *
- * Only row counts are reported. Rates, trends and funnels need event capture that does not
- * exist, so they are named and marked unavailable rather than computed from a single snapshot
- * and presented as a trend.
- */
 export default async function AdminAnalyticsPage() {
   const admin = await requireAdmin()
   if (!admin) return null
-
-  const stats = await adminOverviewStats()
-
-  const measured = [
-    { label: "Accounts", value: showNumber(stats.users) },
-    { label: "Brands onboarded", value: showNumber(stats.brands) },
-    { label: "Campaigns created", value: showNumber(stats.campaigns) },
-    { label: "Creators in database", value: showNumber(stats.creators) },
-    { label: "Creators reaching discovery", value: showNumber(stats.creatorsDiscoverable) },
-    { label: "Deliverable outcomes recorded", value: showNumber(stats.performanceRows) },
-  ]
-
-  const unavailable = [
-    "Signup to first campaign conversion",
-    "Time to shortlist",
-    "Shortlist acceptance rate",
-    "Cost per thousand views",
-    "Creator response rate",
-    "Repeat campaign rate",
-  ]
-
+  const [stats, events] = await Promise.all([adminOverviewStats(), analyticsEventCounts()])
   return (
-    <div className="grid grid-cols-1 gap-8">
-      <PageHeader
-        eyebrow="Insight"
-        title="Analytics"
-        description="Counts Camilot can stand behind today, and the measurements that need event capture first."
-      />
-
-      <section className="grid grid-cols-1 gap-3">
-        <h2 className="text-lg">Measured now</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {measured.map((item) => (
-            <div key={item.label} className="rounded-xl border border-border bg-surface p-4">
-              <p className="text-xs text-muted-foreground">{item.label}</p>
-              <p className="mt-1 text-2xl tabular-nums">{item.value}</p>
-            </div>
-          ))}
-        </div>
+    <div className="grid gap-8">
+      <PageHeader eyebrow="Insight" title="Analytics" description="Row counts and recorded product events only." />
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {[
+          { label: "Accounts", value: showNumber(stats.users) },
+          { label: "Brands", value: showNumber(stats.brands) },
+          { label: "Campaigns", value: showNumber(stats.campaigns) },
+          { label: "Creators", value: showNumber(stats.creators) },
+          { label: "Performance snapshots", value: showNumber(stats.performanceRows) },
+        ].map((item) => (
+          <div key={item.label} className="rounded-xl border border-border bg-surface p-4">
+            <p className="text-xs text-muted-foreground">{item.label}</p>
+            <p className="mt-1 text-2xl tabular-nums">{item.value}</p>
+          </div>
+        ))}
       </section>
-
+      <Section title="Recorded events">
+        {events.length === 0 ? (
+          <EmptyState title="No analytics events yet." body="Signup, campaign, and conversion events are stored when they happen." />
+        ) : (
+          <ul className="grid gap-2 text-sm">
+            {events.map((row) => (
+              <li key={row.name} className="flex justify-between border-b border-border py-2">
+                <span>{row.name}</span>
+                <span className="tabular-nums">{row.count}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
       <Panel tone="sunken">
-        <h2 className="text-lg">Not measurable yet</h2>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Each of these needs events Camilot does not record. They show {NO_VALUE} rather than an estimate.
+        <p className="text-sm text-muted-foreground">
+          Rates and trends that need a time window are marked {NO_VALUE} until enough events exist to compute them.
         </p>
-        <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {unavailable.map((metric) => (
-            <li
-              key={metric}
-              className="flex items-baseline justify-between gap-4 rounded-xl border border-border bg-surface px-3.5 py-3 text-[0.8125rem]"
-            >
-              <span>{metric}</span>
-              <span className="num text-subtle">{NO_VALUE}</span>
-            </li>
-          ))}
-        </ul>
       </Panel>
-
-      <ModuleFoundation
-        summary="The counts above are real. Funnels, rates and trends are not built."
-        capabilities={CAPABILITIES}
-      />
     </div>
   )
 }

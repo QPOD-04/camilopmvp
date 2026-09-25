@@ -40,28 +40,43 @@ Google OAuth uses the existing Supabase provider. After the session is establish
 - Role-aware signup, onboarding, dashboards, and settings for brands and creators
 - Brand onboarding from a URL, a PDF or text file, or a written description
 - Campaign brief, deterministic strategy, and optional external model providers
+- Influencer, affiliate, and clipping campaigns with a persisted lifecycle
+- Brand creator discovery (public fields only), explainable matching, shortlist, invite, apply
+- Negotiation with versioned terms, briefs, versioned content approvals, manual publishing
+- Affiliate tracking links (`/r/{code}`), click RPC, conversion ingest, creator/brand stats
+- Clipping jobs, applications, versioned submissions, ledger payouts
+- In-app notifications; email when `RESEND_API_KEY` is set
+- Credits, immutable transactions, shortlist, and activation with idempotency
+- Admin: creator database, CSV import, merge candidates, disputes, payout ledger, AI run log, system events
 - Fictional demo creators (labelled Demo), search, fit scores, and reasons
-- Credits, immutable transactions, shortlist, and activation
-- Campaign workspace with manual statuses
-- Self-serve or a managed-service request
-- Admin panel: creator database with server-side search, filters, sorting and pagination; creator profiles with editing and archive; performance history; bulk CSV import; import history; sourcing; users; and request notes
 
-## What is mocked or deferred
+## What still needs credentials or is intentionally not faked
 
-- **Identity and data.** Signup, login, logout, and Google sign-in use Supabase Auth. Campaigns and creators are stored in Postgres when the schema is present. Demo admin: `admin@cadence.test` / `Cadence-Admin-2026`. Google sign-in needs a Google OAuth client ID and secret in the Supabase Auth provider settings.
-- **Strategy model.** `AI_PROVIDER=mock` (the default) uses the built-in planner. `openai`, `anthropic`, or `gemini` are used only when the matching API key is set. Keys stay on the server. If a provider fails, the built-in planner is used.
-- **Creators.** The seed is fictional. Import real records later through admin CSV or the creator form. Do not treat demo metrics as real performance.
-- **Payments, contracts, messaging, and network APIs** are not built. `payment_intents` exists only as a future table. Plans include an inactive Studio shape so a paid allowance can be added without redesigning credits.
-- **Password reset email** is not sent. The reset screen shows a one-time link when email delivery is not configured.
-- **Sourcing.** If fewer than six creators clear the fit bar, the campaign waits for an admin to assign creators and publish the shortlist. The customer sees a 12-hour curation state.
+- **Strategy model.** `AI_PROVIDER=mock` (the default) uses the built-in planner. `openai`, `anthropic`, or `gemini` are used only when the matching API key is set. Keys stay on the server. If a provider fails, the built-in planner is used and labeled.
+- **Email.** Product email uses Resend. Set `RESEND_API_KEY`, optional `EMAIL_FROM`, and `APP_URL`. Without them, notifications stay in-app and `email_status` is `skipped`.
+- **Affiliate webhook.** `POST /api/affiliate/convert` requires `AFFILIATE_WEBHOOK_SECRET`. Unauthenticated ingest also needs `SUPABASE_SERVICE_ROLE_KEY`. Brands can still record conversions while signed in.
+- **Payments.** The payout ledger is real. No Stripe/Razorpay transfer is attempted. Admin marks `owed → approved → processing → paid` with a reference.
+- **Social publish APIs.** Instagram, YouTube, and TikTok are not connected. Creators enter a post URL. Camilot does not claim it published the post.
+- **Creators.** The seed is fictional. Import real records through admin CSV or the creator form.
+- **Password reset email** uses Supabase Auth email. The reset screen shows a one-time link when delivery is not configured.
 
 Copy `.env.example` to `.env.local` if you add provider keys. Do not commit secrets.
+
+## Run checks
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npm run verify
+npm run e2e   # needs the production server on http://127.0.0.1:43123
+```
 
 ## Admin panel
 
 `/admin` is operator-only: `requireAdmin()` gates the layout, every page re-checks it, and the route handlers under `/api/admin` return 401 or 403 rather than redirecting. The navigation declares ten modules in `lib/admin/nav.ts`, which is the single source for the module row, the page row beneath it, and the active-section match.
 
-Only the creator modules are fully built. Overview, Brands, Campaigns, Affiliate, Clipping, Analytics, AI, System and Controls report the rows that exist and name what they cannot yet measure. Nothing in the panel prints an invented number; `lib/admin/display.ts` is the single place a missing value becomes `--`, and it is presentation only, so a numeric or date column is never given a placeholder string.
+Creator database, import, merge review, campaign lifecycle, affiliate conversions, clipping jobs, payout ledger, AI run log, and system events are live tables. Overview tiles are row counts. Nothing in the panel prints an invented number; `lib/admin/display.ts` is the single place a missing value becomes `--`.
 
 ### Creator data model
 

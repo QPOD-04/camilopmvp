@@ -1,8 +1,11 @@
 import { ArrowRightIcon, SparklesIcon } from "lucide-react"
 import { requireCreatorReady } from "@/lib/auth"
 import { creatorWorkspace } from "@/lib/db/creator-account"
+import { listNotifications, listOpenCampaigns } from "@/lib/product/workflow"
+import { affiliateCreatorStats } from "@/lib/product/affiliate"
+import { listCreatorClipping } from "@/lib/product/clipping"
 import { EmptyState, Eyebrow, Metric, MetricRail, MetricRailItem, Notice, PageHeader, Section } from "@/components/camilot/bits"
-import { NotificationsFoundation } from "@/components/camilot/workspace-pages"
+import { NotificationsInbox } from "@/components/camilot/product/inbox"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 
@@ -10,22 +13,22 @@ export const metadata = { title: "Creator dashboard" }
 
 export default async function CreatorDashboardPage() {
   const user = await requireCreatorReady()
-  const workspace = await creatorWorkspace(user.id)
+  const [workspace, opportunities, notifications, affiliate, clipping] = await Promise.all([
+    creatorWorkspace(user.id),
+    listOpenCampaigns(user.id).catch(() => []),
+    listNotifications(user.id),
+    affiliateCreatorStats(user.id),
+    listCreatorClipping(user.id).catch(() => ({ open: [], applications: [], submissions: [], payouts: [] })),
+  ])
   const platforms = workspace.platforms
-  const availability = workspace.availability
-  const openTo =
-    [
-      availability?.available_for_brand_deals ? "Brand deals" : null,
-      availability?.available_for_affiliate ? "Affiliate" : null,
-      availability?.available_for_clipping ? "Clipping" : null,
-    ].filter(Boolean) as string[]
+  const pendingInvites = opportunities.filter((row) => row.invitation && String((row.invitation as { status?: string }).status) === "invited")
 
   return (
     <div className="grid grid-cols-1 gap-10">
       <PageHeader
         eyebrow="Creator"
         title={workspace.draft.fullName || user.name || "Your workspace"}
-        description="Opportunities, applications, and earnings will live here. Nothing is fabricated."
+        description="Opportunities, applications, content, and earnings from records that exist."
         actions={
           <Button nativeButton={false} render={<a href="/creator/profile" />}>
             Edit profile
@@ -62,28 +65,40 @@ export default async function CreatorDashboardPage() {
         </div>
       </div>
 
-      <MetricRail columns={3}>
+      <MetricRail columns={4}>
         <MetricRailItem>
-          <Metric
-            label="Profile status"
-            value={user.onboardingComplete ? "Active" : "Onboarding"}
-            hint={workspace.linkStatus === "linked" ? "Connected to an existing creator record" : "Account created with this signup"}
-          />
+          <Metric label="Open opportunities" value={opportunities.length} hint="Visible campaigns" />
         </MetricRailItem>
         <MetricRailItem>
-          <Metric label="Connected platforms" value={platforms.length || "—"} hint={platforms.map((row) => row.platform).join(", ") || "None yet"} />
+          <Metric label="Invitations" value={pendingInvites.length} hint="Waiting on you" />
         </MetricRailItem>
         <MetricRailItem>
-          <Metric label="Availability" value={openTo.length || "—"} hint={openTo.join(" · ") || "Not set"} />
+          <Metric label="Affiliate earnings" value={affiliate.earnings || "—"} hint="From recorded conversions" />
+        </MetricRailItem>
+        <MetricRailItem>
+          <Metric label="Clipping jobs" value={clipping.applications.length} hint="Your applications" />
         </MetricRailItem>
       </MetricRail>
 
       <Section eyebrow="Opportunities" title="Campaign invitations">
-        <EmptyState
-          icon={SparklesIcon}
-          title="No campaign opportunities yet."
-          body="When a brand shortlists or invites you, it will show here. Complete your profile to become eligible for campaigns."
-        />
+        {pendingInvites.length === 0 ? (
+          <EmptyState
+            icon={SparklesIcon}
+            title="No campaign opportunities yet."
+            body="When a brand shortlists or invites you, it will show here. Complete your profile to become eligible for campaigns."
+          />
+        ) : (
+          <ul>
+            {pendingInvites.map((row) => (
+              <li key={row.id} className="flex items-center justify-between gap-3 border-b border-border py-3">
+                <a href={`/creator/campaigns/${row.id}`} className="text-sm font-medium hover:underline">
+                  {row.name}
+                </a>
+                <Badge>Invited</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
 
       <Section eyebrow="Profile gaps" title="Still useful to add">
@@ -99,10 +114,6 @@ export default async function CreatorDashboardPage() {
         </ul>
       </Section>
 
-      <Section eyebrow="Recent activity" title="What changed">
-        <p className="text-sm text-muted-foreground">No applications or campaign activity yet.</p>
-      </Section>
-
       <Section eyebrow="Performance" title="Summary">
         {workspace.performance && workspace.performance.records > 0 ? (
           <div className="flex flex-wrap gap-3">
@@ -114,7 +125,7 @@ export default async function CreatorDashboardPage() {
         )}
       </Section>
 
-      <NotificationsFoundation />
+      <NotificationsInbox rows={notifications} />
     </div>
   )
 }

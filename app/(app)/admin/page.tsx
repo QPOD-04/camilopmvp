@@ -14,10 +14,8 @@ export const metadata = { title: "Admin overview" }
  * platform cannot yet measure is named as such instead of being filled with a zero.
  */
 const NOT_MEASURED = [
-  { label: "Campaign spend and ROI", why: "Payments and campaign reporting are not wired into a ledger yet." },
-  { label: "Affiliate revenue", why: "The affiliate system has no storage yet." },
-  { label: "Clipping output", why: "The clipping system has no storage yet." },
-  { label: "Creator reliability scores", why: "No campaign has recorded deliverable outcomes yet." },
+  { label: "Campaign ROI", why: "Attributed revenue exists only when a brand records it. No modelled ROI." },
+  { label: "Payment transfers", why: "The payout ledger records owed/paid status. No provider moves money yet." },
 ]
 
 export default async function AdminOverviewPage() {

@@ -1,48 +1,29 @@
 import { requireAdmin } from "@/lib/auth"
-import { PageHeader } from "@/components/camilot/bits"
-import { ModuleFoundation } from "@/components/camilot/admin/module-foundation"
+import { adminCampaignLifecycle } from "@/lib/product/admin"
+import { EmptyState, PageHeader, Section } from "@/components/camilot/bits"
 
 export const metadata = { title: "Affiliate" }
-
-const CAPABILITIES = [
-  {
-    name: "Affiliate programs",
-    detail: "A brand's commission structure, payout terms and the creators enrolled in it.",
-    blockedOn: "an affiliate_programs table",
-  },
-  {
-    name: "Tracking links and codes",
-    detail: "Per-creator links and discount codes issued against a program.",
-    blockedOn: "link generation and a redirect endpoint",
-  },
-  {
-    name: "Click and conversion attribution",
-    detail: "Clicks, orders and revenue attributed back to the creator who drove them.",
-    blockedOn: "a tracking endpoint and a conversion webhook from the brand's store",
-  },
-  {
-    name: "Commission ledger and payouts",
-    detail: "What each creator has earned, what has been approved and what has been paid.",
-    blockedOn: "attribution data and the payments integration",
-  },
-]
 
 export default async function AdminAffiliatePage() {
   const admin = await requireAdmin()
   if (!admin) return null
-
+  const data = await adminCampaignLifecycle()
   return (
-    <div className="grid grid-cols-1 gap-8">
-      <PageHeader
-        eyebrow="Revenue"
-        title="Affiliate"
-        description="Commission-based creator partnerships, from program setup through to payout."
-      />
-      <ModuleFoundation
-        summary="No affiliate program, link or commission exists in Camilot yet."
-        capabilities={CAPABILITIES}
-        dependsOn="Creators already carry an affiliate availability flag and a commission preference from the creator database, so enrolment can read from there once programs exist."
-      />
+    <div className="grid gap-8">
+      <PageHeader eyebrow="Revenue" title="Affiliate" description="Recorded conversions only." />
+      {data.affiliate.length === 0 ? (
+        <EmptyState title="No affiliate conversions yet." body="Conversions appear after a tracking event is stored." />
+      ) : (
+        <Section title="Recent conversions">
+          <ul className="grid gap-2 text-sm">
+            {data.affiliate.map((row) => (
+              <li key={String(row.id)}>
+                {String(row.kind)} · {String(row.commission)} · {String(row.created_at)}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </div>
   )
 }
