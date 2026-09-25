@@ -1,7 +1,7 @@
 import Image from "next/image"
 import { APP_NAME } from "@/lib/domain/constants"
 
-const LOCKUP_RATIO = 599 / 160
+const LOCKUP_RATIO = 1017 / 256
 
 export function Logo({ href = "/", light = false, height = 30 }: { href?: string; light?: boolean; height?: number }) {
   return (
