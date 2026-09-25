@@ -2,6 +2,8 @@ import { cache } from "react"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { NextResponse } from "next/server"
+import { publicUser, profileFromRow } from "@/lib/auth/profile-row"
+import { destinationFor, homePath } from "@/lib/auth/roles"
 import { userFromToken } from "@/lib/db/mutations"
 import { supabaseConfigured } from "@/lib/supabase/env"
 import type { User } from "@/lib/domain/types"
@@ -34,31 +36,10 @@ export function redirectClearingSession(request: Request, path: string) {
   return response
 }
 
-function profileUser(row: Record<string, unknown>): User {
-  return {
-    id: String(row.id),
-    name: String(row.name ?? ""),
-    email: String(row.email ?? ""),
-    passwordHash: "",
-    companyName: String(row.company_name ?? ""),
-    role: row.role === "admin" ? "admin" : "brand",
-    createdAt: row.created_at ? new Date(String(row.created_at)).toISOString() : new Date().toISOString(),
-    onboardingComplete: Boolean(row.onboarding_complete),
-  }
-}
-
 export type PublicUser = Omit<User, "passwordHash">
 
 function toPublic(user: User): PublicUser {
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    companyName: user.companyName,
-    role: user.role,
-    createdAt: user.createdAt,
-    onboardingComplete: user.onboardingComplete,
-  }
+  return publicUser(user)
 }
 
 export const getCurrentUser = cache(async (): Promise<PublicUser | null> => {
@@ -69,7 +50,7 @@ export const getCurrentUser = cache(async (): Promise<PublicUser | null> => {
     if (!supabase) return null
     const profile = await supabase.from("users").select("*").eq("id", userId).maybeSingle()
     if (profile.error || !profile.data) return null
-    return toPublic(profileUser(profile.data as Record<string, unknown>))
+    return toPublic(profileFromRow(profile.data as Record<string, unknown>))
   }
   const jar = await cookies()
   return userFromToken(jar.get(COOKIE)?.value)
@@ -89,3 +70,31 @@ export async function requireAdmin() {
   if (user.role !== "admin") return null
   return user
 }
+
+export async function requireBrand() {
+  const user = await requireUser()
+  if (user.role === "admin") redirect("/admin")
+  if (user.role !== "brand") redirect(homePath(user))
+  return user
+}
+
+export async function requireCreator() {
+  const user = await requireUser()
+  if (user.role === "admin") redirect("/admin")
+  if (user.role !== "creator") redirect(homePath(user))
+  return user
+}
+
+export async function requireBrandReady() {
+  const user = await requireBrand()
+  if (!user.onboardingComplete) redirect("/brand/onboarding")
+  return user
+}
+
+export async function requireCreatorReady() {
+  const user = await requireCreator()
+  if (!user.onboardingComplete) redirect("/creator/onboarding")
+  return user
+}
+
+export { destinationFor, homePath }

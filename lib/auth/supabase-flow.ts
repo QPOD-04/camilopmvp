@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server"
-import { safeNextPath } from "@/lib/auth"
+import { destinationFor, safeNextPath } from "@/lib/auth"
+import { profileFromRow } from "@/lib/auth/profile-row"
+import { parseSignupRole } from "@/lib/auth/roles"
 import { formErrorPath } from "@/lib/auth/form-post"
-import { ensureProfile } from "@/lib/db/profile"
+import { applySignupRole, ensureProfile } from "@/lib/db/profile"
 import { AppError } from "@/lib/db/mutations"
 import { createSupabaseServer } from "@/lib/supabase/server"
 
@@ -10,14 +12,11 @@ export function wantsAuthJson(request: Request) {
 }
 
 function safePath(path: string) {
-  return path.startsWith("/") && !path.startsWith("//") ? path : "/dashboard"
+  return path.startsWith("/") && !path.startsWith("//") ? path : "/"
 }
 
 function redirectTo(request: Request, path: string) {
   const safe = safePath(path)
-  // The preview iframe drops the navigation that follows a form 303, so the
-  // login document stays put even after the session cookie is stored. A fetch
-  // from the page stores that cookie, then assigns the next URL itself.
   if (wantsAuthJson(request)) {
     return NextResponse.json({ ok: true, redirect: safe }, { headers: { "cache-control": "no-store" } })
   }
@@ -40,28 +39,34 @@ function authError(error: { message: string }) {
 }
 
 export async function supabaseSignUp(_request: Request, formData: FormData) {
-  const name = String(formData.get("name") ?? "").trim()
   const email = String(formData.get("email") ?? "").trim().toLowerCase()
-  const companyName = String(formData.get("company") ?? "").trim()
   const password = String(formData.get("password") ?? "")
-  if (!name || !companyName) throw new AppError("Name and company are required.")
+  const confirm = String(formData.get("confirm") ?? formData.get("password_confirm") ?? "")
+  const role = parseSignupRole(formData.get("type") ?? formData.get("role"))
+  const name = String(formData.get("name") ?? "").trim()
+  const companyName = String(formData.get("company") ?? "").trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError("Enter a valid email address.")
   if (password.length < 8) throw new AppError("Use at least 8 characters for the password.")
+  if (confirm && confirm !== password) throw new AppError("Passwords do not match.")
 
   const supabase = await createSupabaseServer()
   if (!supabase) throw new AppError("Supabase is not configured.")
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { name, company_name: companyName } },
+    options: { data: { name, company_name: companyName, role } },
   })
   if (error) throw authError(error)
   if (!data.user) throw new AppError("The account could not be created.")
   if (!data.session) {
-    return redirectTo(_request, `/login?error=${encodeURIComponent("Confirm your email, then log in. The Supabase account is created.")}`)
+    return redirectTo(
+      _request,
+      `/login?type=${role}&error=${encodeURIComponent("Confirm your email, then log in. The account is created.")}`
+    )
   }
-  await ensureProfile(supabase, data.user)
-  return redirectTo(_request, "/onboarding")
+  const profile = await ensureProfile(supabase, data.user, role)
+  await applySignupRole(supabase, data.user.id, role)
+  return redirectTo(_request, destinationFor(profileFromRow(profile as Record<string, unknown>)))
 }
 
 export async function supabaseSignIn(_request: Request, formData: FormData) {
@@ -74,14 +79,13 @@ export async function supabaseSignIn(_request: Request, formData: FormData) {
   if (error) throw authError(error)
   if (!data.user) throw new AppError("Email or password is incorrect.")
   const profile = await ensureProfile(supabase, data.user)
-  const destination = next || (profile.onboarding_complete ? "/dashboard" : "/onboarding")
-  return redirectTo(_request, destination)
+  return redirectTo(_request, destinationFor(profileFromRow(profile as Record<string, unknown>), next))
 }
 
 export async function supabaseSignOut(request: Request) {
   const supabase = await createSupabaseServer()
   if (supabase) await supabase.auth.signOut()
-  return redirectTo(request, "/")
+  return redirectTo(request, "/login")
 }
 
 export function supabaseAuthErrorResponse(request: Request, path: string, error: unknown, extra?: Record<string, string>) {
@@ -91,3 +95,4 @@ export function supabaseAuthErrorResponse(request: Request, path: string, error:
   }
   return new NextResponse(null, { status: 303, headers: { Location: formErrorPath(path, error, extra) } })
 }
+

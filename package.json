@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "verify": "tsx scripts/verify-domain.ts"
+    "verify": "tsx scripts/verify-domain.ts && tsx scripts/verify-roles.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

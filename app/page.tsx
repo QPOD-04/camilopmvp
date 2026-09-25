@@ -90,9 +90,12 @@ export default function HomePage() {
               video within 7 days of shortlist approval.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Button nativeButton={false} size="lg" render={<Link href="/signup" />}>
-                Start a campaign
+              <Button nativeButton={false} size="lg" render={<Link href="/signup?type=brand" />}>
+                I’m a Brand
                 <ArrowRightIcon />
+              </Button>
+              <Button nativeButton={false} variant="outline" size="lg" render={<Link href="/signup?type=creator" />}>
+                I’m a Creator
               </Button>
               <Button nativeButton={false} variant="outline" size="lg" render={<Link href="/#strategy" />}>
                 See a sample plan

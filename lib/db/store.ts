@@ -68,6 +68,10 @@ function seed(db: Database) {
       role: "admin",
       createdAt: now.toISOString(),
       onboardingComplete: true,
+      onboardingStatus: "completed",
+      onboardingStep: 1,
+      onboardingCompletedAt: now.toISOString(),
+      creatorLinkStatus: null,
     }
     db.users.push(user)
     grantAccount(db, user.id, "free", now, "signup_grant", "Opening credit grant for the admin account.")

@@ -21,6 +21,7 @@ export default async function AdminUsersPage() {
           <TableRow>
             <TableHead>User</TableHead>
             <TableHead>Role</TableHead>
+            <TableHead>Onboarding</TableHead>
             <TableHead>Credits</TableHead>
             <TableHead>Campaigns</TableHead>
             <TableHead>Requests</TableHead>
@@ -37,6 +38,9 @@ export default async function AdminUsersPage() {
               </TableCell>
               <TableCell>
                 <Badge variant={row.user.role === "admin" ? "brand" : "secondary"}>{row.user.role}</Badge>
+              </TableCell>
+              <TableCell>
+                <span className="text-xs">{row.user.onboardingStatus.replaceAll("_", " ")}</span>
               </TableCell>
               <TableCell className="num">
                 {row.credits?.balance ?? "—"} / {row.credits?.allowance ?? "—"}

@@ -35,6 +35,10 @@ export function toPublicUser(user: User) {
     role: user.role,
     createdAt: user.createdAt,
     onboardingComplete: user.onboardingComplete,
+    onboardingStatus: user.onboardingStatus,
+    onboardingStep: user.onboardingStep,
+    onboardingCompletedAt: user.onboardingCompletedAt,
+    creatorLinkStatus: user.creatorLinkStatus,
   }
 }
 
@@ -58,11 +62,17 @@ const EMPTY_TIMING: CampaignTiming = {
   desiredFirstPost: "",
 }
 
-export async function createAccount(input: { name: string; email: string; password: string; companyName: string }) {
+export async function createAccount(input: {
+  name?: string
+  email: string
+  password: string
+  companyName?: string
+  role?: "brand" | "creator"
+}) {
   const email = input.email.trim().toLowerCase()
-  const name = input.name.trim()
-  const companyName = input.companyName.trim()
-  if (!name || !companyName) throw new AppError("Name and company are required.")
+  const name = (input.name ?? "").trim() || email.split("@")[0]
+  const companyName = (input.companyName ?? "").trim()
+  const role = input.role === "creator" ? "creator" : "brand"
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new AppError("Enter a valid email address.")
   if (input.password.length < 8) throw new AppError("Use at least 8 characters for the password.")
   const passwordHash = hashSync(input.password, 10)
@@ -77,12 +87,18 @@ export async function createAccount(input: { name: string; email: string; passwo
       email,
       passwordHash,
       companyName,
-      role: "brand",
+      role,
       createdAt: now.toISOString(),
       onboardingComplete: false,
+      onboardingStatus: "not_started",
+      onboardingStep: 1,
+      onboardingCompletedAt: null,
+      creatorLinkStatus: null,
     }
     db.users.push(user)
-    grantAccount(db, user.id, "free", now, "signup_grant", "Opening allowance of 100 credits.")
+    if (role === "brand") {
+      grantAccount(db, user.id, "free", now, "signup_grant", "Opening allowance of 100 credits.")
+    }
     return { user: toPublicUser(user), token: openSession(db, user.id, now) }
   })
 }
@@ -199,7 +215,11 @@ export async function saveBrand(userId: string, input: {
       })
     }
     const user = db.users.find((item) => item.id === userId)
-    if (user) user.onboardingComplete = true
+    if (user) {
+      user.onboardingComplete = true
+      user.onboardingStatus = "completed"
+      user.onboardingCompletedAt = now
+    }
     return brandForUser(db, userId)
   })
 }

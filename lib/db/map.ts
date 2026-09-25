@@ -1,3 +1,4 @@
+import { profileFromRow } from "@/lib/auth/profile-row"
 import type {
   Brand,
   Campaign,
@@ -33,16 +34,7 @@ function optionalNum(value: unknown) {
 }
 
 export function mapUser(row: Record<string, unknown>): User {
-  return {
-    id: String(row.id),
-    name: String(row.name ?? ""),
-    email: String(row.email ?? ""),
-    passwordHash: "",
-    companyName: String(row.company_name ?? ""),
-    role: row.role === "admin" ? "admin" : "brand",
-    createdAt: iso(row.created_at),
-    onboardingComplete: Boolean(row.onboarding_complete),
-  }
+  return profileFromRow(row)
 }
 
 export function mapBrand(row: Record<string, unknown>): Brand {

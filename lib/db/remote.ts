@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { profileFromRow } from "@/lib/auth/profile-row"
 import type {
   AdminNote,
   Brand,
@@ -63,16 +64,7 @@ async function rows<T>(supabase: SupabaseClient, table: string): Promise<T[]> {
 }
 
 function userFrom(row: Record<string, unknown>): User {
-  return {
-    id: String(row.id),
-    name: String(row.name ?? ""),
-    email: String(row.email ?? ""),
-    passwordHash: "",
-    companyName: String(row.company_name ?? ""),
-    role: row.role === "admin" ? "admin" : "brand",
-    createdAt: iso(row.created_at),
-    onboardingComplete: Boolean(row.onboarding_complete),
-  }
+  return profileFromRow(row)
 }
 
 function brandFrom(row: Record<string, unknown>): Brand {
@@ -306,6 +298,8 @@ export async function saveRemote(before: Database, after: Database) {
     role: row.role,
     created_at: row.createdAt,
     onboarding_complete: row.onboardingComplete,
+    onboarding_status: row.onboardingStatus,
+    onboarding_step: row.onboardingStep,
   })), "id")
 
   const brands = diffBy(before.brands, after.brands, (row) => row.id)

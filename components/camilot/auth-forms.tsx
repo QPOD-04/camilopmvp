@@ -39,7 +39,7 @@ function Divider() {
   )
 }
 
-export function GoogleAuthButton({ next }: { next?: string }) {
+export function GoogleAuthButton({ next, type }: { next?: string; type?: "brand" | "creator" }) {
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   return (
@@ -56,7 +56,11 @@ export function GoogleAuthButton({ next }: { next?: string }) {
           }
           setPending(true)
           setError("")
-          const redirectTo = `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`
+          if (type) document.cookie = `camilot_role_intent=${type}; path=/; max-age=3600; samesite=lax`
+          const params = new URLSearchParams()
+          if (next) params.set("next", next)
+          if (type) params.set("type", type)
+          const redirectTo = `${window.location.origin}/auth/callback${params.size ? `?${params}` : ""}`
           void supabase.auth
             .signInWithOAuth({ provider: "google", options: { redirectTo } })
             .then(({ error: oauthError }) => {
@@ -76,7 +80,26 @@ export function GoogleAuthButton({ next }: { next?: string }) {
   )
 }
 
-export function SignInForm({ next, reset, error }: { next?: string; reset?: boolean; error?: string }) {
+async function nextDestination(next?: string, type?: string) {
+  const params = new URLSearchParams()
+  if (next) params.set("next", next)
+  if (type) params.set("type", type)
+  const response = await fetch(`/api/auth/next?${params}`, { cache: "no-store" })
+  const payload = (await response.json().catch(() => null)) as { redirect?: string } | null
+  return payload?.redirect || "/login"
+}
+
+export function SignInForm({
+  next,
+  reset,
+  error,
+  type,
+}: {
+  next?: string
+  reset?: boolean
+  error?: string
+  type?: "brand" | "creator"
+}) {
   const [formError, setFormError] = useState(error ?? "")
   const [pending, setPending] = useState(false)
   return (
@@ -95,7 +118,7 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
         }
         setPending(true)
         setFormError("")
-        void supabase.auth.signInWithPassword({ email, password }).then(({ data, error: signInError }) => {
+        void supabase.auth.signInWithPassword({ email, password }).then(async ({ data, error: signInError }) => {
           if (signInError || !data.session) {
             setPending(false)
             setFormError(
@@ -105,13 +128,12 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
             )
             return
           }
-          const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard"
-          window.location.assign(destination)
+          window.location.assign(await nextDestination(next, type))
         })
       }}
     >
       {reset ? <Notice tone="success">Password updated. Log in with the new one.</Notice> : null}
-      <GoogleAuthButton next={next} />
+      <GoogleAuthButton next={next} type={type} />
       <Field label="Email">
         <input name="email" type="email" required className="field" autoComplete="email" />
       </Field>
@@ -132,7 +154,10 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
         </Link>
         <span className="text-muted-foreground">
           No account?{" "}
-          <Link className="font-medium text-foreground underline decoration-border-strong underline-offset-4" href="/signup">
+          <Link
+            className="font-medium text-foreground underline decoration-border-strong underline-offset-4"
+            href={type ? `/signup?type=${type}` : "/signup"}
+          >
             Create one
           </Link>
         </span>
@@ -149,9 +174,10 @@ export function SignInForm({ next, reset, error }: { next?: string; reset?: bool
   )
 }
 
-export function SignUpForm({ error }: { error?: string }) {
+export function SignUpForm({ error, type }: { error?: string; type: "brand" | "creator" }) {
   const [formError, setFormError] = useState(error ?? "")
   const [pending, setPending] = useState(false)
+  const emailLabel = type === "brand" ? "Work email" : "Email"
   return (
     <form
       method="post"
@@ -159,10 +185,13 @@ export function SignUpForm({ error }: { error?: string }) {
       onSubmit={(event) => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
-        const name = String(form.get("name") ?? "").trim()
         const email = String(form.get("email") ?? "").trim()
-        const company = String(form.get("company") ?? "").trim()
         const password = String(form.get("password") ?? "")
+        const confirm = String(form.get("confirm") ?? "")
+        if (password !== confirm) {
+          setFormError("Passwords do not match.")
+          return
+        }
         const supabase = createSupabaseBrowser()
         if (!supabase) {
           setFormError("Supabase is not configured.")
@@ -171,7 +200,7 @@ export function SignUpForm({ error }: { error?: string }) {
         setPending(true)
         setFormError("")
         void supabase.auth
-          .signUp({ email, password, options: { data: { name, company_name: company } } })
+          .signUp({ email, password, options: { data: { role: type } } })
           .then(async ({ data, error: signUpError }) => {
             if (signUpError) {
               setPending(false)
@@ -184,45 +213,34 @@ export function SignUpForm({ error }: { error?: string }) {
             }
             if (!data.session) {
               window.location.assign(
-                "/login?error=" +
-                  encodeURIComponent("Confirm your email, then log in. The Supabase account is created.")
+                `/login?type=${type}&error=` +
+                  encodeURIComponent("Confirm your email, then log in. The account is created.")
               )
               return
             }
-            window.location.assign("/dashboard")
+            window.location.assign(await nextDestination(undefined, type))
           })
       }}
     >
-      <GoogleAuthButton />
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <Field label="Your name">
-          <input name="name" required className="field" autoComplete="name" />
-        </Field>
-        <Field label="Company">
-          <input name="company" required className="field" autoComplete="organization" />
-        </Field>
-      </div>
-      <Field label="Work email">
+      <input type="hidden" name="type" value={type} />
+      <GoogleAuthButton type={type} />
+      <Field label={emailLabel}>
         <input name="email" type="email" required className="field" autoComplete="email" />
       </Field>
       <Field label="Password" hint="At least 8 characters.">
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          className="field"
-          autoComplete="new-password"
-        />
+        <input name="password" type="password" required minLength={8} className="field" autoComplete="new-password" />
+      </Field>
+      <Field label="Confirm password">
+        <input name="confirm" type="password" required minLength={8} className="field" autoComplete="new-password" />
       </Field>
       {formError ? <Notice tone="error">{formError}</Notice> : null}
       <Button type="submit" disabled={pending}>
         {pending ? <Spinner /> : null}
-        {pending ? "Creating account" : "Create account"}
+        {pending ? "Creating account" : type === "brand" ? "Create brand account" : "Create creator account"}
       </Button>
       <p className="text-[0.8125rem] text-muted-foreground">
         Already have an account?{" "}
-        <Link className="font-medium text-foreground underline decoration-border-strong underline-offset-4" href="/login">
+        <Link className="font-medium text-foreground underline decoration-border-strong underline-offset-4" href={`/login?type=${type}`}>
           Log in
         </Link>
       </p>

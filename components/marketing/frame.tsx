@@ -31,8 +31,11 @@ export function SiteHeader() {
           <Button nativeButton={false} variant="ghost" size="sm" render={<Link href="/login" />}>
             Log in
           </Button>
-          <Button nativeButton={false} size="sm" render={<Link href="/signup" />}>
-            Start a campaign
+          <Button nativeButton={false} variant="outline" size="sm" className="hidden sm:inline-flex" render={<Link href="/signup?type=creator" />}>
+            I’m a Creator
+          </Button>
+          <Button nativeButton={false} size="sm" render={<Link href="/signup?type=brand" />}>
+            I’m a Brand
           </Button>
         </nav>
       </div>

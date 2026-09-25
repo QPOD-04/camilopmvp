@@ -13,18 +13,21 @@ export async function POST(request: Request) {
   try {
     assertFormOrigin(request)
     if (ready) return supabaseSignUp(request, formData)
+    const role = String(formData.get("type") ?? formData.get("role") ?? "") === "creator" ? "creator" : "brand"
     const result = await createAccount({
       name: String(formData.get("name") ?? ""),
       email: String(formData.get("email") ?? ""),
       password: String(formData.get("password") ?? ""),
       companyName: String(formData.get("company") ?? ""),
+      role,
     })
+    const destination = role === "creator" ? "/creator/onboarding" : "/brand/onboarding"
     if (wantsAuthJson(request)) {
-      const response = NextResponse.json({ ok: true, redirect: "/onboarding" }, { headers: { "cache-control": "no-store" } })
+      const response = NextResponse.json({ ok: true, redirect: destination }, { headers: { "cache-control": "no-store" } })
       response.cookies.set("cadence_session", result.token, sessionCookieOptions(request.headers))
       return response
     }
-    return redirectWithSession(request, "/onboarding", result.token)
+    return redirectWithSession(request, destination, result.token)
   } catch (error) {
     if (ready) return supabaseAuthErrorResponse(request, "/signup", error)
     if (wantsAuthJson(request)) {

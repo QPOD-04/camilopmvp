@@ -55,8 +55,12 @@ function has(value: unknown): boolean {
   return true
 }
 
-export function creatorCompleteness(input: CompletenessInput): Completeness {
+export function creatorCompleteness(
+  input: CompletenessInput,
+  options?: { includeInternal?: boolean }
+): Completeness {
   const { creator, contact, platforms, audience, rates, availability, internal } = input
+  const includeInternal = options?.includeInternal !== false
 
   const definition: { id: string; label: string; fields: [string, unknown][] }[] = [
     {
@@ -157,7 +161,9 @@ export function creatorCompleteness(input: CompletenessInput): Completeness {
     },
   ]
 
-  const sections = definition.map((section) => {
+  const sections = definition
+    .filter((section) => includeInternal || section.id !== "internal")
+    .map((section) => {
     const missing = section.fields.filter(([, value]) => !has(value)).map(([label]) => label)
     return {
       id: section.id,

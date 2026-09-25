@@ -20,11 +20,15 @@ export async function forgotPasswordAction(_prev: ActionState, formData: FormDat
       if (error) return failure(error)
       return { ok: true, message: "If an account exists for that email, a reset link is on its way." }
     }
-    const result = await requestPasswordReset(email)
-    return {
-      ok: true,
-      message: "Email delivery is not configured in this environment. Use the one-time link below. It expires in one hour.",
-      resetPath: `/reset-password?token=${result.token}`,
+    try {
+      const result = await requestPasswordReset(email)
+      return {
+        ok: true,
+        message: "If an account exists for that email, use the one-time link. It expires in one hour.",
+        resetPath: `/reset-password?token=${result.token}`,
+      }
+    } catch {
+      return { ok: true, message: "If an account exists for that email, a reset link is on its way." }
     }
   } catch (error) {
     return failure(error)

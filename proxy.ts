@@ -2,7 +2,17 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { supabasePublicEnv } from "@/lib/supabase/env"
 
-const PROTECTED = ["/dashboard", "/campaigns", "/creators", "/credits", "/settings", "/onboarding", "/admin"]
+const PROTECTED = [
+  "/dashboard",
+  "/campaigns",
+  "/creators",
+  "/credits",
+  "/settings",
+  "/onboarding",
+  "/admin",
+  "/brand",
+  "/creator",
+]
 
 function isProtected(pathname: string) {
   return PROTECTED.some((path) => pathname === path || pathname.startsWith(`${path}/`))
@@ -50,5 +60,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/|templates|.*\\.svg).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|templates|.*\\.svg).*)"],
 }

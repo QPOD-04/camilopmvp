@@ -1,4 +1,8 @@
-export type UserRole = "brand" | "admin"
+export type UserRole = "brand" | "admin" | "creator"
+
+export type OnboardingStatus = "not_started" | "in_progress" | "completed"
+
+export type CreatorLinkStatus = "linked" | "created" | "ambiguous" | "pending"
 
 export type Currency = "INR" | "USD"
 
@@ -54,6 +58,10 @@ export interface User {
   role: UserRole
   createdAt: string
   onboardingComplete: boolean
+  onboardingStatus: OnboardingStatus
+  onboardingStep: number
+  onboardingCompletedAt: string | null
+  creatorLinkStatus: CreatorLinkStatus | null
 }
 
 export interface Session {

@@ -22,9 +22,22 @@ Demo admin (local only):
 
 Change that password before any shared deployment.
 
+## Brand and creator accounts
+
+Camilot has three server-side roles: `admin`, `brand`, and `creator`. The role is stored on `public.users` and cannot be changed by the account holder. Nobody can assign themselves admin.
+
+- `/signup` chooses Brand or Creator once. `/login` does not ask again.
+- Brand onboarding: `/brand/onboarding` → `/brand/dashboard`
+- Creator onboarding: `/creator/onboarding` → `/creator/dashboard`
+- Incomplete onboarding cannot be skipped by visiting a dashboard URL
+- A creator account links to an existing imported `creators` row when the authenticated email uniquely matches `creator_contacts.email`. Zero matches create one new creator. Two or more matches are left for admin resolution and are never merged.
+
+Google OAuth uses the existing Supabase provider. After the session is established, `/api/auth/next` applies a first-time creator intent (only while onboarding has not started) and routes to the correct workspace.
+
 ## What is real in this MVP
 
-- Email and password accounts, sessions, and password reset
+- Email and password accounts, Google OAuth, sessions, and password reset
+- Role-aware signup, onboarding, dashboards, and settings for brands and creators
 - Brand onboarding from a URL, a PDF or text file, or a written description
 - Campaign brief, deterministic strategy, and optional external model providers
 - Fictional demo creators (labelled Demo), search, fit scores, and reasons
