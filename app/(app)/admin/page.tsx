@@ -64,9 +64,18 @@ export default async function AdminOverviewPage() {
       />
 
       {backlog > 0 ? (
-        <Notice tone="warning" title={`${showNumber(backlog)} creators are not discoverable yet`}>
-          These creators were imported without a follower count, so they have no metrics row and brand matching
-          skips them. Import the missing follower numbers to bring them into discovery.
+        <Notice
+          tone="warning"
+          title={
+            backlog === 1
+              ? "1 creator is not discoverable yet"
+              : `${showNumber(backlog)} creators are not discoverable yet`
+          }
+        >
+          {backlog === 1 ? "This creator was" : "These creators were"} imported without a follower count, so
+          {backlog === 1 ? " it has" : " they have"} no metrics row and brand matching skips
+          {backlog === 1 ? " it" : " them"}. Import the missing follower numbers to bring
+          {backlog === 1 ? " it" : " them"} into discovery.
         </Notice>
       ) : null}
 
