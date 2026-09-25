@@ -1,8 +1,7 @@
 import { requireAdmin } from "@/lib/auth"
 import { listMergeReviews } from "@/lib/product/admin"
-import { adminMergeAction } from "@/lib/actions/product"
 import { EmptyState, Notice, PageHeader, Section } from "@/components/camilot/bits"
-import { ActionForm } from "@/components/camilot/product/forms"
+import { MergeCandidateActions } from "@/components/camilot/product/admin-actions"
 
 export const metadata = { title: "Creator merges" }
 
@@ -31,17 +30,7 @@ export default async function AdminMergesPage() {
               <p className="text-sm">
                 {String(row.right_name)} ({String(row.right_handle || "—")}) {String(row.right_email || "")}
               </p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                <ActionForm
-                  label="Merge into first"
-                  action={() => adminMergeAction(String(row.left_id), String(row.right_id), "merge", String(row.left_id))}
-                />
-                <ActionForm
-                  label="Merge into second"
-                  action={() => adminMergeAction(String(row.left_id), String(row.right_id), "merge", String(row.right_id))}
-                />
-                <ActionForm label="Keep separate" action={() => adminMergeAction(String(row.left_id), String(row.right_id), "keep_separate")} />
-              </div>
+              <MergeCandidateActions leftId={String(row.left_id)} rightId={String(row.right_id)} />
             </li>
           ))}
         </ul>

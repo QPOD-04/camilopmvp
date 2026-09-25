@@ -12,13 +12,11 @@ export const metadata = { title: "Campaign" }
 export default async function BrandCampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireBrandReady()
   const { id } = await params
-  let workspace
-  try {
-    workspace = await campaignWorkspace(user.id, id, "brand")
-  } catch (error) {
-    if (error instanceof ProductError) notFound()
+  const workspace = await campaignWorkspace(user.id, id, "brand").catch((error) => {
+    if (error instanceof ProductError) return null
     throw error
-  }
+  })
+  if (!workspace) notFound()
   return (
     <div className="grid gap-10">
       <PageHeader

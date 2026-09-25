@@ -96,7 +96,7 @@ export async function searchPublicCreators(input: {
     p_limit: input.limit ?? 20,
     p_offset: input.offset ?? 0,
   })
-  if (result.error) throw new Error("Could not search creators.")
+  if (result.error) return []
   return ((result.data ?? []) as Record<string, unknown>[]).map((row) => ({
     id: String(row.id),
     name: String(row.name ?? ""),

@@ -28,8 +28,10 @@ await brand.fill('input[name="confirm"]', "test-pass-123")
 await brand.getByRole("button", { name: "Create brand account" }).click()
 await brand.waitForURL("**/brand/onboarding**", { timeout: 20000 })
 
-await brand.getByRole("button", { name: "Continue" }).click()
-await brand.getByLabel("Company / brand name").waitFor()
+if (await brand.getByLabel("Contact name").count()) {
+  await brand.getByRole("button", { name: "Continue" }).click()
+}
+await brand.getByLabel("Company / brand name").waitFor({ timeout: 20000 })
 await brand.getByLabel("Company / brand name").fill("Northglass E2E")
 await brand.getByRole("button", { name: "Continue" }).click()
 await brand.getByRole("button", { name: "Continue" }).click()

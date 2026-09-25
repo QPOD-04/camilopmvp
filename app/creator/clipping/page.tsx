@@ -1,10 +1,7 @@
 import { requireCreatorReady } from "@/lib/auth"
 import { listCreatorClipping } from "@/lib/product/clipping"
-import { applyToClippingJobAction, submitClipAction } from "@/lib/actions/product"
 import { EmptyState, PageHeader, Section } from "@/components/camilot/bits"
-import { ActionForm } from "@/components/camilot/product/forms"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { ApplyToClipForm, SubmitClipForm } from "@/components/camilot/product/clip-actions"
 import { Badge } from "@/components/ui/badge"
 
 export const metadata = { title: "Clipping" }
@@ -12,9 +9,7 @@ export const metadata = { title: "Clipping" }
 export default async function CreatorClippingPage() {
   const user = await requireCreatorReady()
   const data = await listCreatorClipping(user.id)
-  const approved = new Set(
-    data.applications.filter((row) => row.status === "approved").map((row) => String(row.job_id))
-  )
+  const approved = new Set(data.applications.filter((row) => row.status === "approved").map((row) => String(row.job_id)))
   return (
     <div className="grid gap-8">
       <PageHeader eyebrow="Clipping" title="Clipping" description="Available jobs, your applications, submissions, and ledger earnings." />
@@ -30,16 +25,8 @@ export default async function CreatorClippingPage() {
                 <p className="mt-1 text-sm">
                   {String(job.payout_amount)} {String(job.currency)}
                 </p>
-                <ActionForm label="Apply" action={(form) => applyToClippingJobAction(String(job.id), form)}>
-                  <Textarea name="message" placeholder="Note to the brand" />
-                </ActionForm>
-                {approved.has(String(job.id)) ? (
-                  <ActionForm label="Submit clip" action={(form) => submitClipAction(String(job.id), form)}>
-                    <Input name="url" placeholder="https://clip" required />
-                    <Textarea name="notes" placeholder="Notes" />
-                    <Input name="storagePath" placeholder="Storage path" />
-                  </ActionForm>
-                ) : null}
+                <ApplyToClipForm jobId={String(job.id)} />
+                {approved.has(String(job.id)) ? <SubmitClipForm jobId={String(job.id)} /> : null}
               </li>
             ))}
           </ul>

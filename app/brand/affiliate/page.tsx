@@ -47,7 +47,7 @@ export default async function BrandAffiliatePage() {
         <p className="text-sm text-muted-foreground">
           Use this when a registration, install, or sale is confirmed. Duplicate idempotency keys are ignored.
         </p>
-        <ActionForm label="Record conversion" action={(form) => recordConversionAction(form)}>
+        <ActionForm label="Record conversion" action={recordConversionAction}>
           <Input name="code" placeholder="Tracking code" required />
           <select name="kind" className="h-10 rounded-lg border border-border bg-surface px-3 text-sm">
             <option value="registration">Registration</option>

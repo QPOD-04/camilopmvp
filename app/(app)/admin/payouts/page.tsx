@@ -1,9 +1,7 @@
 import { requireAdmin } from "@/lib/auth"
 import { listPayouts } from "@/lib/product/admin"
-import { adminPayoutAction } from "@/lib/actions/product"
 import { EmptyState, Notice, PageHeader } from "@/components/camilot/bits"
-import { ActionForm } from "@/components/camilot/product/forms"
-import { Input } from "@/components/ui/input"
+import { UpdatePayoutForm } from "@/components/camilot/product/admin-actions"
 
 export const metadata = { title: "Payouts" }
 
@@ -27,20 +25,7 @@ export default async function AdminPayoutsPage() {
                 {String(row.amount)} {String(row.currency)} · {String(row.status)} · {String(row.source_type)}
               </p>
               <p className="text-sm text-muted-foreground">{String(row.reference || "No reference")}</p>
-              <ActionForm
-                label="Update status"
-                action={(form) =>
-                  adminPayoutAction(String(row.id), String(form.get("status") || "approved") as "approved" | "processing" | "paid" | "failed", form)
-                }
-              >
-                <select name="status" className="h-10 rounded-lg border border-border bg-surface px-3 text-sm">
-                  <option value="approved">Approved</option>
-                  <option value="processing">Processing</option>
-                  <option value="paid">Paid</option>
-                  <option value="failed">Failed</option>
-                </select>
-                <Input name="reference" placeholder="Transaction reference" />
-              </ActionForm>
+              <UpdatePayoutForm payoutId={String(row.id)} />
             </li>
           ))}
         </ul>

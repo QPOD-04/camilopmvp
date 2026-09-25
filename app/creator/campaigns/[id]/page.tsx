@@ -10,13 +10,11 @@ export const metadata = { title: "Campaign" }
 export default async function CreatorCampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireCreatorReady()
   const { id } = await params
-  let workspace
-  try {
-    workspace = await campaignWorkspace(user.id, id, "creator")
-  } catch (error) {
-    if (error instanceof ProductError) notFound()
+  const workspace = await campaignWorkspace(user.id, id, "creator").catch((error) => {
+    if (error instanceof ProductError) return null
     throw error
-  }
+  })
+  if (!workspace) notFound()
   return (
     <div className="grid gap-8">
       <PageHeader eyebrow={workspace.brandName} title={workspace.campaign.name} />

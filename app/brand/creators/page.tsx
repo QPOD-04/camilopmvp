@@ -3,8 +3,7 @@ import { searchPublicCreators } from "@/lib/product/matching"
 import { listBrandCampaigns } from "@/lib/product/campaigns"
 import { formatFollowers, formatPercent } from "@/lib/format"
 import { EmptyState, Field, PageHeader } from "@/components/camilot/bits"
-import { ActionForm } from "@/components/camilot/product/forms"
-import { inviteCreatorAction, shortlistCreatorAction } from "@/lib/actions/product"
+import { DiscoveryActions } from "@/components/camilot/product/discovery-actions"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 
@@ -76,14 +75,7 @@ export default async function BrandCreatorsPage({
                   </div>
                 </div>
                 {campaignId ? (
-                  <div className="grid gap-2">
-                    <ActionForm label="Shortlist" action={async () => shortlistCreatorAction(campaignId, row.id)} />
-                    <ActionForm label="Invite" action={(form) => inviteCreatorAction(campaignId, row.id, form)}>
-                      <Field label="Note">
-                        <Input name="message" />
-                      </Field>
-                    </ActionForm>
-                  </div>
+                  <DiscoveryActions campaignId={campaignId} creatorId={row.id} />
                 ) : (
                   <p className="text-xs text-muted-foreground">Create a campaign to shortlist.</p>
                 )}

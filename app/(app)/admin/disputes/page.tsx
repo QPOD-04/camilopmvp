@@ -1,9 +1,7 @@
 import { requireAdmin } from "@/lib/auth"
 import { listDisputes } from "@/lib/product/admin"
-import { adminResolveDisputeAction } from "@/lib/actions/product"
 import { EmptyState, PageHeader } from "@/components/camilot/bits"
-import { ActionForm } from "@/components/camilot/product/forms"
-import { Textarea } from "@/components/ui/textarea"
+import { ResolveDisputeForm } from "@/components/camilot/product/admin-actions"
 
 export const metadata = { title: "Disputes" }
 
@@ -25,16 +23,7 @@ export default async function AdminDisputesPage() {
                 {String(row.status)} · {String(row.subject_type)} {String(row.subject_id)}
               </p>
               {row.status === "open" || row.status === "reviewing" ? (
-                <ActionForm
-                  label="Resolve"
-                  action={(form) => adminResolveDisputeAction(String(row.id), String(form.get("status") || "resolved") as "resolved" | "dismissed", form)}
-                >
-                  <select name="status" className="h-10 rounded-lg border border-border bg-surface px-3 text-sm">
-                    <option value="resolved">Resolve</option>
-                    <option value="dismissed">Dismiss</option>
-                  </select>
-                  <Textarea name="resolution" placeholder="Resolution" />
-                </ActionForm>
+                <ResolveDisputeForm disputeId={String(row.id)} />
               ) : (
                 <p className="text-sm">{String(row.resolution || "")}</p>
               )}
