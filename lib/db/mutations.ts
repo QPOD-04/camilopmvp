@@ -18,6 +18,8 @@ import { planActivation } from "@/lib/credits/logic"
 import { scoreCreator } from "@/lib/matching/score"
 import { createStrategy } from "@/lib/strategy"
 import { grantAccount, updateDb, viewDb } from "@/lib/db/store"
+import { supabaseReady } from "@/lib/db/provider"
+import { createSupabaseServer } from "@/lib/supabase/server"
 import { accountFor, brandForUser, campaignFor, catalogRates, creatorViews } from "@/lib/db/records"
 
 export class AppError extends Error {}
@@ -489,6 +491,7 @@ export async function setShortlist(userId: string, campaignId: string, creatorId
 
 export async function activateCreators(userId: string, campaignId: string, creatorIds: string[]) {
   const unique = [...new Set(creatorIds)]
+  if (await supabaseReady()) return activateCreatorsRemote(userId, campaignId, unique)
   return updateDb((db) => {
     const campaign = campaignFor(db, campaignId, userId)
     if (!campaign?.strategy) throw new AppError("Generate a strategy before activating creators.")
@@ -565,6 +568,95 @@ export async function activateCreators(userId: string, campaignId: string, creat
     campaign.updatedAt = now.toISOString()
     return { balance: account.balance, activated: pending.length, cost: pending.length * CREDITS_PER_CREATOR }
   })
+}
+
+// Supabase mode: each creator is charged by spend_creator_activation(), which checks
+// and debits the balance atomically. Only the campaign links are written here.
+async function activateCreatorsRemote(userId: string, campaignId: string, creatorIds: string[]) {
+  const pending = await viewDb((db) => {
+    const campaign = campaignFor(db, campaignId, userId)
+    if (!campaign?.strategy) throw new AppError("Generate a strategy before activating creators.")
+    const account = accountFor(db, userId)
+    if (!account) throw new AppError("Credit account is missing.")
+    const ids = creatorIds.filter((id) => {
+      const link = db.campaignCreators.find((item) => item.campaignId === campaignId && item.creatorId === id)
+      return link?.relationship !== "activated"
+    })
+    if (!ids.length) throw new AppError("Those creators are already activated.")
+    const decision = planActivation(account.balance, ids.length)
+    if (!decision.ok) throw new AppError(decision.error)
+    return ids
+  })
+
+  const supabase = await createSupabaseServer()
+  if (!supabase) throw new AppError("Supabase is not configured.")
+  const charged: string[] = []
+  let balance = 0
+  let failure = ""
+  for (const creatorId of pending) {
+    const spend = await supabase.rpc("spend_creator_activation", { p_campaign_id: campaignId, p_creator_id: creatorId })
+    if (spend.error) {
+      failure = /not enough credits/i.test(spend.error.message)
+        ? "Not enough credits to finish this activation."
+        : "One of the selected creators could not be activated."
+      break
+    }
+    balance = Number((spend.data as { balance?: number } | null)?.balance ?? balance)
+    charged.push(creatorId)
+  }
+
+  if (charged.length) {
+    await updateDb((db) => {
+      const campaign = campaignFor(db, campaignId, userId)
+      if (!campaign?.strategy) return
+      const brand = db.brands.find((item) => item.id === campaign.brandId)
+      const now = new Date().toISOString()
+      for (const creatorId of charged) {
+        const creator = creatorViews(db, true).find((item) => item.id === creatorId)
+        if (!creator) continue
+        let link = db.campaignCreators.find((item) => item.campaignId === campaignId && item.creatorId === creatorId)
+        if (!link) {
+          link = {
+            id: crypto.randomUUID(),
+            campaignId,
+            creatorId,
+            relationship: "shortlisted",
+            visibility: "published",
+            source: "brand",
+            workflowStatus: "shortlisted",
+            fit: scoreCreator({
+              creator,
+              audience: campaign.audience,
+              category: brand?.profile.category || creator.niche,
+              currency: campaign.currency,
+              budget: campaign.budget,
+              creatorCount: campaign.strategy.campaignSummary.recommendedCreatorCount,
+              strategy: campaign.strategy,
+            }),
+            activatedAt: null,
+            creditsCharged: 0,
+            createdAt: now,
+            updatedAt: now,
+          }
+          db.campaignCreators.push(link)
+        }
+        link.relationship = "activated"
+        link.visibility = "published"
+        link.workflowStatus = "ready_to_contact"
+        link.activatedAt = now
+        link.creditsCharged = CREDITS_PER_CREATOR
+        link.updatedAt = now
+      }
+      campaign.status = "active"
+      campaign.shortlistApprovedAt = campaign.shortlistApprovedAt ?? now
+      campaign.updatedAt = now
+    })
+  }
+
+  if (failure) {
+    throw new AppError(charged.length ? `${failure} ${charged.length} creator${charged.length === 1 ? " was" : "s were"} activated.` : failure)
+  }
+  return { balance, activated: charged.length, cost: charged.length * CREDITS_PER_CREATOR }
 }
 
 export async function setWorkflow(userId: string, campaignId: string, creatorId: string, status: WorkflowStatus) {

@@ -7,6 +7,7 @@ import { buildSeedCreators } from "@/lib/creators/seed-data"
 import { initialCycle, rollCycle } from "@/lib/credits/logic"
 import { supabaseReady } from "@/lib/db/provider"
 import { loadRemote, saveRemote } from "@/lib/db/remote"
+import { createSupabaseServer } from "@/lib/supabase/server"
 
 const DATA_DIR = path.join(process.cwd(), "data")
 const DB_PATH = path.join(DATA_DIR, "db.json")
@@ -154,6 +155,14 @@ function syncCredits(db: Database, now = new Date()) {
   return changed
 }
 
+// Credit balances are written only by database functions in Supabase mode.
+async function refreshRemoteCredits() {
+  const supabase = await createSupabaseServer()
+  if (!supabase) return
+  const result = await supabase.rpc("refresh_my_credits")
+  if (result.error) console.error("[credits] refresh failed", result.error.message)
+}
+
 function readFromDisk(): Database {
   if (!fs.existsSync(DB_PATH)) return emptyDatabase()
   const raw = fs.readFileSync(DB_PATH, "utf8")
@@ -178,10 +187,8 @@ function loadLocal() {
 
 async function readDatabase() {
   if (await supabaseReady()) {
-    const db = await loadRemote()
-    const before = structuredClone(db)
-    if (syncCredits(db)) await saveRemote(before, db)
-    return db
+    await refreshRemoteCredits()
+    return loadRemote()
   }
   return loadLocal()
 }

@@ -493,38 +493,25 @@ export async function activateCreator(userId: string, campaignId: string, creato
     await remember(supabase, idempotencyKey, { activated: false, reason: "already" })
     return { activated: false, reason: "already" }
   }
-  const account = await supabase.from("credit_accounts").select("*").eq("user_id", userId).maybeSingle()
-  if (!account.data || Number((account.data as { balance: number }).balance) < CREDITS_PER_CREATOR) {
-    throw new ProductError("Not enough credits to activate this creator.")
-  }
-  const nextBalance = Number((account.data as { balance: number }).balance) - CREDITS_PER_CREATOR
-  const debit = await supabase.from("credit_transactions").insert({
-    id: crypto.randomUUID(),
-    user_id: userId,
-    account_id: (account.data as { id: string }).id,
-    campaign_id: campaignId,
-    creator_id: creatorId,
-    amount: -CREDITS_PER_CREATOR,
-    balance_after: nextBalance,
-    reason: "creator_activation",
-    note: `Activated creator on ${campaign.name}.`,
-    idempotency_key: idempotencyKey,
+  // The balance check and debit happen atomically in the database.
+  const spend = await supabase.rpc("spend_creator_activation", {
+    p_campaign_id: campaignId,
+    p_creator_id: creatorId,
+    p_idempotency_key: idempotencyKey,
   })
-  if (debit.error) {
-    if (/unique|duplicate/i.test(debit.error.message)) {
-      await remember(supabase, idempotencyKey, { activated: false, reason: "duplicate" })
-      return { activated: false, reason: "duplicate" }
-    }
-    throw new ProductError("Could not record the credit transaction.")
+  if (spend.error) {
+    throw new ProductError(
+      /not enough credits/i.test(spend.error.message)
+        ? "Not enough credits to activate this creator."
+        : "Could not record the credit transaction."
+    )
   }
-  await supabase
-    .from("credit_accounts")
-    .update({
-      balance: nextBalance,
-      used_this_cycle: Number((account.data as { used_this_cycle: number }).used_this_cycle) + CREDITS_PER_CREATOR,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", (account.data as { id: string }).id)
+  const charge = (spend.data ?? {}) as { charged?: boolean; reason?: string; balance?: number }
+  if (!charge.charged && charge.reason === "duplicate") {
+    await remember(supabase, idempotencyKey, { activated: false, reason: "duplicate" })
+    return { activated: false, reason: "duplicate" }
+  }
+  const nextBalance = Number(charge.balance ?? 0)
   const now = new Date().toISOString()
   if (existing.data) {
     await supabase

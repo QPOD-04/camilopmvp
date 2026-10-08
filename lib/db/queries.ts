@@ -34,8 +34,16 @@ function strategyFrom(row: Record<string, unknown>) {
   return mapCampaign(row, payload)
 }
 
+// Rolls an expired 30-day cycle for the signed-in account. Balances only change in the
+// database (see supabase/migrations/0008_security_hardening.sql).
+async function refreshCredits(supabase: SupabaseClient) {
+  const result = await supabase.rpc("refresh_my_credits")
+  if (result.error) console.error("[credits] refresh failed", result.error.message)
+}
+
 export const creditAccount = cache(async (userId: string) => {
   const supabase = await db()
+  await refreshCredits(supabase)
   const result = await supabase.from("credit_accounts").select("*").eq("user_id", userId).maybeSingle()
   if (result.error) throw new Error(result.error.message)
   return result.data ? mapAccount(result.data as Record<string, unknown>) : null
@@ -43,6 +51,7 @@ export const creditAccount = cache(async (userId: string) => {
 
 export async function creditSummary(userId: string) {
   const supabase = await db()
+  await refreshCredits(supabase)
   const [accountResult, transactionResult] = await Promise.all([
     supabase.from("credit_accounts").select("*").eq("user_id", userId).maybeSingle(),
     supabase.from("credit_transactions").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
