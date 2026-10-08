@@ -15,12 +15,7 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). For this environment the de
 
 New accounts receive 100 credits. Activating a creator costs 10 credits. Credits reset every 30 days and unused credits do not roll over. Browsing does not spend credits.
 
-Demo admin (local only):
-
-- Email: `admin@cadence.test`
-- Password: `Cadence-Admin-2026`
-
-Change that password before any shared deployment.
+There is no built-in admin account. On Supabase, promote a trusted account by setting `role = 'admin'` on its `public.users` row from the SQL editor. In local file mode, set `LOCAL_ADMIN_EMAIL` and `LOCAL_ADMIN_PASSWORD` to seed one. The e2e scripts read `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`.
 
 ## Brand and creator accounts
 

@@ -1,5 +1,16 @@
 import { chromium } from "playwright"
 
+function adminEmail() {
+  const value = process.env.E2E_ADMIN_EMAIL
+  if (!value) throw new Error("Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run the admin steps.")
+  return value
+}
+function adminPassword() {
+  const value = process.env.E2E_ADMIN_PASSWORD
+  if (!value) throw new Error("Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run the admin steps.")
+  return value
+}
+
 const base = "http://127.0.0.1:43123"
 const stamp = Date.now()
 const brandEmail = `brand.e2e.${stamp}@example.com`
@@ -86,8 +97,8 @@ await creator.close()
 
 const admin = await browser.newPage()
 await admin.goto(`${base}/login`)
-await admin.fill('input[name="email"]', "admin@cadence.test")
-await admin.fill('input[name="password"]', "Cadence-Admin-2026")
+await admin.fill('input[name="email"]', adminEmail())
+await admin.fill('input[name="password"]', adminPassword())
 await admin.getByRole("button", { name: "Log in" }).click()
 await admin.waitForURL(/\/(admin|dashboard|brand)/, { timeout: 20000 })
 await admin.goto(`${base}/admin/creators`)

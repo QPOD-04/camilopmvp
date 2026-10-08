@@ -4,7 +4,6 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { forgotPasswordAction, resetPasswordAction } from "@/lib/actions/auth"
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from "@/lib/domain/constants"
 import { createSupabaseBrowser } from "@/lib/supabase/browser"
 import { Field, Notice, Spinner } from "@/components/camilot/bits"
 import { Button } from "@/components/ui/button"
@@ -161,14 +160,6 @@ export function SignInForm({
             Create one
           </Link>
         </span>
-      </div>
-      <div className="rounded-lg border border-border bg-surface-sunken px-4 py-3">
-        <p className="eyebrow">Demo account</p>
-        <p className="mt-1.5 font-mono text-xs leading-5 text-muted-foreground">
-          {ADMIN_EMAIL}
-          <br />
-          {ADMIN_PASSWORD}
-        </p>
       </div>
     </form>
   )

@@ -9,9 +9,6 @@ export const FREE_MONTHLY_CREDITS = 100
 export const CYCLE_DAYS = 30
 export const PLANNING_INR_PER_USD = 84
 
-export const ADMIN_EMAIL = "admin@cadence.test"
-export const ADMIN_PASSWORD = "Cadence-Admin-2026"
-
 export const MIN_PUBLISHED_MATCHES = 6
 export const MIN_MATCH_SCORE = 64
 

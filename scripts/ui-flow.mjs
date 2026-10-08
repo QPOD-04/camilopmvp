@@ -1,6 +1,17 @@
 import { chromium } from "playwright"
 import fs from "fs"
 
+function adminEmail() {
+  const value = process.env.E2E_ADMIN_EMAIL
+  if (!value) throw new Error("Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run the admin steps.")
+  return value
+}
+function adminPassword() {
+  const value = process.env.E2E_ADMIN_PASSWORD
+  if (!value) throw new Error("Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD to run the admin steps.")
+  return value
+}
+
 const base = "http://127.0.0.1:43123"
 const shots = "/tmp/camilot-shots"
 fs.mkdirSync(shots, { recursive: true })
@@ -93,8 +104,8 @@ try {
     await page.waitForURL(base + "/", { timeout: 15000 })
   }
   await page.goto(`${base}/login`)
-  await page.fill('input[name="email"]', "admin@cadence.test")
-  await page.fill('input[name="password"]', "Cadence-Admin-2026")
+  await page.fill('input[name="email"]', adminEmail())
+  await page.fill('input[name="password"]', adminPassword())
   await page.getByRole("button", { name: "Log in" }).click()
   await page.waitForURL("**/dashboard", { timeout: 20000 })
   await page.goto(`${base}/admin/requests`)

@@ -377,46 +377,5 @@ create policy payments_own on public.payment_intents for select to authenticated
 revoke all on all tables in schema public from anon, public;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 
--- Demo admin. Email is confirmed so the known demo password can sign in.
-do $$
-declare
-  admin_id uuid := 'a0000000-0000-4000-8000-000000000001';
-begin
-  if not exists (select 1 from auth.users where email = 'admin@cadence.test') then
-    insert into auth.users (
-      instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
-      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
-      confirmation_token, email_change, email_change_token_new, recovery_token
-    ) values (
-      '00000000-0000-0000-0000-000000000000',
-      admin_id,
-      'authenticated',
-      'authenticated',
-      'admin@cadence.test',
-      extensions.crypt('Cadence-Admin-2026', extensions.gen_salt('bf')),
-      now(),
-      '{"provider":"email","providers":["email"]}'::jsonb,
-      '{"name":"Cadence Admin","company_name":"Cadence"}'::jsonb,
-      now(),
-      now(),
-      '',
-      '',
-      '',
-      ''
-    );
-    insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
-    values (
-      gen_random_uuid(),
-      admin_id,
-      jsonb_build_object('sub', admin_id::text, 'email', 'admin@cadence.test'),
-      'email',
-      admin_id::text,
-      now(),
-      now(),
-      now()
-    );
-  end if;
-  update public.users
-  set role = 'admin', onboarding_complete = true, name = 'Cadence Admin', company_name = 'Cadence'
-  where email = 'admin@cadence.test';
-end $$;
+-- No admin account is seeded. Promote a trusted user with:
+--   update public.users set role = 'admin' where email = '<email>';

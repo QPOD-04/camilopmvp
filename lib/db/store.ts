@@ -1,7 +1,7 @@
 import { hashSync } from "bcryptjs"
 import fs from "fs"
 import path from "path"
-import { ADMIN_EMAIL, ADMIN_PASSWORD, FREE_MONTHLY_CREDITS } from "@/lib/domain/constants"
+import { FREE_MONTHLY_CREDITS } from "@/lib/domain/constants"
 import type { CreditAccount, Database, Plan, User } from "@/lib/domain/types"
 import { buildSeedCreators } from "@/lib/creators/seed-data"
 import { initialCycle, rollCycle } from "@/lib/credits/logic"
@@ -57,13 +57,17 @@ function seed(db: Database) {
     db.plans.push(free, studio)
     changed = true
   }
-  if (!db.users.some((user) => user.role === "admin")) {
+  // Local file mode only. An admin is seeded only when both variables are set, so no
+  // shared default credentials exist anywhere in the code.
+  const adminEmail = process.env.LOCAL_ADMIN_EMAIL?.trim().toLowerCase()
+  const adminPassword = process.env.LOCAL_ADMIN_PASSWORD
+  if (adminEmail && adminPassword && !db.users.some((user) => user.role === "admin")) {
     const now = new Date()
     const user: User = {
       id: "user_admin",
       name: "Camilot Admin",
-      email: ADMIN_EMAIL,
-      passwordHash: hashSync(ADMIN_PASSWORD, 10),
+      email: adminEmail,
+      passwordHash: hashSync(adminPassword, 10),
       companyName: "Camilot",
       role: "admin",
       createdAt: now.toISOString(),
