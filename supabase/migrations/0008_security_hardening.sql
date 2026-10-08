@@ -14,19 +14,16 @@
 -- 1. Credits
 -- ---------------------------------------------------------------------------
 
-drop policy if exists credits_own on public.credit_accounts;
-drop policy if exists credits_read on public.credit_accounts;
-drop policy if exists credits_admin_write on public.credit_accounts;
+-- Existing policies are narrowed with ALTER POLICY rather than dropped and recreated.
+alter policy credits_own on public.credit_accounts
+  using (public.is_admin())
+  with check (public.is_admin());
 create policy credits_read on public.credit_accounts for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
-create policy credits_admin_write on public.credit_accounts for all to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+  using (user_id = auth.uid());
 
 -- Transactions stay append-only. Only admins insert directly; everyone else goes
 -- through the functions below.
-drop policy if exists credit_tx_insert on public.credit_transactions;
-drop policy if exists credit_tx_admin_insert on public.credit_transactions;
-create policy credit_tx_admin_insert on public.credit_transactions for insert to authenticated
+alter policy credit_tx_insert on public.credit_transactions
   with check (public.is_admin());
 
 -- Mirrors rollCycle() in lib/credits/logic.ts: unused credits expire, then the plan
@@ -251,8 +248,7 @@ begin
 end;
 $$;
 
-drop trigger if exists users_freeze_email_trigger on public.users;
-create trigger users_freeze_email_trigger
+create or replace trigger users_freeze_email_trigger
   before update on public.users
   for each row execute function public.users_freeze_email();
 
@@ -369,16 +365,14 @@ grant execute on function public.is_trusted_writer() to authenticated;
 
 -- Campaign applications ------------------------------------------------------
 
-drop policy if exists applications_access on public.campaign_applications;
-drop policy if exists applications_read on public.campaign_applications;
-drop policy if exists applications_insert on public.campaign_applications;
-drop policy if exists applications_update on public.campaign_applications;
-drop policy if exists applications_delete on public.campaign_applications;
+alter policy applications_access on public.campaign_applications
+  using (public.is_admin())
+  with check (public.is_admin());
 create policy applications_read on public.campaign_applications for select to authenticated
-  using (public.is_admin() or user_id = auth.uid() or public.is_campaign_owner(campaign_id));
+  using (user_id = auth.uid() or public.is_campaign_owner(campaign_id));
 create policy applications_insert on public.campaign_applications for insert to authenticated
   with check (
-    public.is_admin() or (
+    (
       user_id = auth.uid()
       and public.is_own_creator(creator_id)
       and status = 'applied'
@@ -386,10 +380,8 @@ create policy applications_insert on public.campaign_applications for insert to 
     )
   );
 create policy applications_update on public.campaign_applications for update to authenticated
-  using (public.is_admin() or user_id = auth.uid() or public.is_campaign_owner(campaign_id))
-  with check (public.is_admin() or user_id = auth.uid() or public.is_campaign_owner(campaign_id));
-create policy applications_delete on public.campaign_applications for delete to authenticated
-  using (public.is_admin());
+  using (user_id = auth.uid() or public.is_campaign_owner(campaign_id))
+  with check (user_id = auth.uid() or public.is_campaign_owner(campaign_id));
 
 create or replace function public.guard_campaign_application()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -417,22 +409,17 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_campaign_application_trigger on public.campaign_applications;
-create trigger guard_campaign_application_trigger
+create or replace trigger guard_campaign_application_trigger
   before update on public.campaign_applications
   for each row execute function public.guard_campaign_application();
 
 -- Campaign invitations: the invited creator may accept or decline ---------------
 
-drop policy if exists invitations_access on public.campaign_invitations;
-drop policy if exists invitations_read on public.campaign_invitations;
-drop policy if exists invitations_write on public.campaign_invitations;
-drop policy if exists invitations_respond on public.campaign_invitations;
-create policy invitations_read on public.campaign_invitations for select to authenticated
-  using (public.is_admin() or public.is_campaign_owner(campaign_id) or public.is_own_creator(creator_id));
-create policy invitations_write on public.campaign_invitations for all to authenticated
+alter policy invitations_access on public.campaign_invitations
   using (public.is_admin() or public.is_campaign_owner(campaign_id))
   with check (public.is_admin() or public.is_campaign_owner(campaign_id));
+create policy invitations_read_own on public.campaign_invitations for select to authenticated
+  using (public.is_own_creator(creator_id));
 create policy invitations_respond on public.campaign_invitations for update to authenticated
   using (public.is_own_creator(creator_id))
   with check (public.is_own_creator(creator_id));
@@ -457,8 +444,7 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_campaign_invitation_trigger on public.campaign_invitations;
-create trigger guard_campaign_invitation_trigger
+create or replace trigger guard_campaign_invitation_trigger
   before update on public.campaign_invitations
   for each row execute function public.guard_campaign_invitation();
 
@@ -496,13 +482,11 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_content_submission_trigger on public.content_submissions;
-create trigger guard_content_submission_trigger
+create or replace trigger guard_content_submission_trigger
   before insert or update on public.content_submissions
   for each row execute function public.guard_content_submission();
 
-drop policy if exists reviews_access on public.content_reviews;
-create policy reviews_access on public.content_reviews for all to authenticated
+alter policy reviews_access on public.content_reviews
   using (
     public.is_admin() or exists (
       select 1 from public.content_submissions s
@@ -542,8 +526,7 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_negotiation_trigger on public.negotiations;
-create trigger guard_negotiation_trigger
+create or replace trigger guard_negotiation_trigger
   before insert or update on public.negotiations
   for each row execute function public.guard_negotiation();
 
@@ -552,7 +535,6 @@ create or replace function public.guard_negotiation_terms()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if public.is_trusted_writer() then
-    if tg_op = 'DELETE' then return old; end if;
     return new;
   end if;
   if tg_op = 'INSERT' then
@@ -563,9 +545,8 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_negotiation_terms_trigger on public.negotiation_terms;
-create trigger guard_negotiation_terms_trigger
-  before insert or update or delete on public.negotiation_terms
+create or replace trigger guard_negotiation_terms_trigger
+  before insert or update on public.negotiation_terms
   for each row execute function public.guard_negotiation_terms();
 
 -- Publications: creators record a post, only the brand verifies it -------------
@@ -596,8 +577,7 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_publication_trigger on public.publications;
-create trigger guard_publication_trigger
+create or replace trigger guard_publication_trigger
   before insert or update on public.publications
   for each row execute function public.guard_publication();
 
@@ -628,8 +608,7 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_delivery_times_trigger on public.creator_delivery_times;
-create trigger guard_delivery_times_trigger
+create or replace trigger guard_delivery_times_trigger
   before insert or update on public.creator_delivery_times
   for each row execute function public.guard_delivery_times();
 
@@ -671,8 +650,7 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_clipping_application_trigger on public.clipping_applications;
-create trigger guard_clipping_application_trigger
+create or replace trigger guard_clipping_application_trigger
   before insert or update on public.clipping_applications
   for each row execute function public.guard_clipping_application();
 
@@ -706,13 +684,11 @@ begin
 end;
 $$;
 
-drop trigger if exists guard_clipping_submission_trigger on public.clipping_submissions;
-create trigger guard_clipping_submission_trigger
+create or replace trigger guard_clipping_submission_trigger
   before insert or update on public.clipping_submissions
   for each row execute function public.guard_clipping_submission();
 
-drop policy if exists clipping_reviews_access on public.clipping_reviews;
-create policy clipping_reviews_access on public.clipping_reviews for all to authenticated
+alter policy clipping_reviews_access on public.clipping_reviews
   using (public.is_admin() or reviewer_id = auth.uid() or exists (
     select 1 from public.clipping_submissions s
     join public.clipping_jobs j on j.id = s.job_id
@@ -731,10 +707,7 @@ create policy clipping_reviews_access on public.clipping_reviews for all to auth
 
 -- Reliability stats: written by admins or by a brand that activated the creator.
 
-drop policy if exists creator_reliability_select on public.creator_reliability;
-drop policy if exists creator_reliability_write on public.creator_reliability;
-drop policy if exists creator_reliability_update on public.creator_reliability;
-create policy creator_reliability_select on public.creator_reliability for select to authenticated
+alter policy creator_reliability_select on public.creator_reliability
   using (
     public.is_admin()
     or public.is_own_creator(creator_id)
@@ -744,7 +717,7 @@ create policy creator_reliability_select on public.creator_reliability for selec
       where cc.creator_id = creator_reliability.creator_id and c.user_id = auth.uid() and cc.relationship = 'activated'
     )
   );
-create policy creator_reliability_write on public.creator_reliability for insert to authenticated
+alter policy creator_reliability_write on public.creator_reliability
   with check (
     public.is_admin() or exists (
       select 1 from public.campaign_creators cc
@@ -752,7 +725,7 @@ create policy creator_reliability_write on public.creator_reliability for insert
       where cc.creator_id = creator_reliability.creator_id and c.user_id = auth.uid() and cc.relationship = 'activated'
     )
   );
-create policy creator_reliability_update on public.creator_reliability for update to authenticated
+alter policy creator_reliability_update on public.creator_reliability
   using (
     public.is_admin() or exists (
       select 1 from public.campaign_creators cc
@@ -769,8 +742,7 @@ create policy creator_reliability_update on public.creator_reliability for updat
   );
 
 -- Negotiation messages: authors post only into threads they belong to.
-drop policy if exists negotiation_messages_access on public.negotiation_messages;
-create policy negotiation_messages_access on public.negotiation_messages for all to authenticated
+alter policy negotiation_messages_access on public.negotiation_messages
   using (
     public.is_admin() or exists (
       select 1 from public.negotiations n
