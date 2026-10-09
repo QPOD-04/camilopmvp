@@ -7,11 +7,11 @@ import { brandCompleteness } from "@/lib/brand/completeness"
 import {
   CAMPAIGN_TYPES,
   COMPANY_SIZES,
-  COUNTRIES,
   INDUSTRIES,
   MARKETING_OBJECTIVES,
 } from "@/lib/onboarding/options"
 import type { BrandOnboardingDraft } from "@/lib/onboarding/drafts"
+import { CountrySelect } from "@/components/camilot/pickers"
 import { Field, Notice } from "@/components/camilot/bits"
 import { OnboardingActions, OnboardingProgress } from "@/components/camilot/onboarding-chrome"
 import { Button } from "@/components/ui/button"
@@ -125,12 +125,7 @@ export function BrandOnboardingForm({ initial, step }: { initial: BrandOnboardin
           </Field>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field label="Country">
-              <select className="field" value={draft.country} onChange={(event) => update("country", event.target.value)}>
-                <option value="">Select</option>
-                {COUNTRIES.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
+              <CountrySelect value={draft.country} onChange={(value) => update("country", value)} />
             </Field>
             <Field label="City">
               <input className="field" value={draft.city} onChange={(event) => update("city", event.target.value)} />

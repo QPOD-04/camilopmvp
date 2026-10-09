@@ -9,13 +9,13 @@ import {
   AUDIENCE_GENDERS,
   CONTENT_CATEGORIES,
   CONTENT_TYPES,
-  COUNTRIES,
   CREATOR_TYPES,
   LANGUAGES,
 } from "@/lib/onboarding/options"
 import type { CreatorOnboardingDraft } from "@/lib/onboarding/drafts"
 import type { Platform } from "@/lib/domain/types"
 import { Field, Notice } from "@/components/camilot/bits"
+import { CountrySelect, MultiSelect } from "@/components/camilot/pickers"
 import { OnboardingActions, OnboardingProgress } from "@/components/camilot/onboarding-chrome"
 import { Button } from "@/components/ui/button"
 
@@ -172,12 +172,7 @@ export function CreatorOnboardingForm({
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <Field label="Country">
-              <select className="field" value={draft.country} onChange={(event) => update("country", event.target.value)}>
-                <option value="">Select</option>
-                {COUNTRIES.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
+              <CountrySelect value={draft.country} onChange={(value) => update("country", value)} />
             </Field>
             <Field label="State">
               <input className="field" value={draft.state} onChange={(event) => update("state", event.target.value)} />
@@ -186,15 +181,14 @@ export function CreatorOnboardingForm({
               <input className="field" value={draft.city} onChange={(event) => update("city", event.target.value)} />
             </Field>
           </div>
-          <Field label="Languages">
-            <div className="flex flex-wrap gap-2">
-              {LANGUAGES.map((item) => (
-                <Chip key={item} active={draft.languages.includes(item)} onClick={() => update("languages", toggle(draft.languages, item))}>
-                  {item}
-                </Chip>
-              ))}
-            </div>
-          </Field>
+          <MultiSelect
+            label="Languages"
+            options={LANGUAGES}
+            value={draft.languages}
+            onChange={(value) => update("languages", value)}
+            placeholder="Select languages you create in"
+            searchPlaceholder="Search languages"
+          />
           <Field label="Bio">
             <textarea className="field min-h-28" value={draft.bio} onChange={(event) => update("bio", event.target.value)} />
           </Field>
@@ -268,19 +262,14 @@ export function CreatorOnboardingForm({
           <Field label="Audience geography" hint="Countries or cities, comma separated">
             <input className="field" value={draft.audienceGeo} onChange={(event) => update("audienceGeo", event.target.value)} />
           </Field>
-          <Field label="Audience languages">
-            <div className="flex flex-wrap gap-2">
-              {LANGUAGES.map((item) => (
-                <Chip
-                  key={item}
-                  active={draft.audienceLanguages.includes(item)}
-                  onClick={() => update("audienceLanguages", toggle(draft.audienceLanguages, item))}
-                >
-                  {item}
-                </Chip>
-              ))}
-            </div>
-          </Field>
+          <MultiSelect
+            label="Audience languages"
+            options={LANGUAGES}
+            value={draft.audienceLanguages}
+            onChange={(value) => update("audienceLanguages", value)}
+            placeholder="Select languages your audience understands"
+            searchPlaceholder="Search languages"
+          />
           <Field label="Interests" hint="Comma separated">
             <input className="field" value={draft.audienceInterests} onChange={(event) => update("audienceInterests", event.target.value)} />
           </Field>
