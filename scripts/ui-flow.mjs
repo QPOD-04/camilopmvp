@@ -1,5 +1,8 @@
 import { chromium } from "playwright"
 import fs from "fs"
+import { assertSafeTarget, testPassword } from "./e2e-guard.mjs"
+
+assertSafeTarget()
 
 function adminEmail() {
   const value = process.env.E2E_ADMIN_EMAIL
@@ -35,7 +38,7 @@ try {
   await page.fill('input[name="name"]', "Priya Shah")
   await page.fill('input[name="email"]', email)
   await page.fill('input[name="company"]', "Northglass")
-  await page.fill('input[name="password"]', "test-pass-123")
+  await page.fill('input[name="password"]', testPassword)
   const kept = await page.inputValue('input[name="name"]')
   if (kept !== "Priya Shah") throw new Error(`name cleared, got ${kept}`)
   await page.getByRole("button", { name: "Create account" }).click()

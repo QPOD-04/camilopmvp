@@ -48,7 +48,7 @@ Google OAuth uses the existing Supabase provider. After the session is establish
 ## What still needs credentials or is intentionally not faked
 
 - **Strategy model.** `AI_PROVIDER=mock` (the default) uses the built-in planner. `openai`, `anthropic`, or `gemini` are used only when the matching API key is set. Keys stay on the server. If a provider fails, the built-in planner is used and labeled.
-- **Email.** Product email uses Resend. Set `RESEND_API_KEY`, optional `EMAIL_FROM`, and `APP_URL`. Without them, notifications stay in-app and `email_status` is `skipped`.
+- **Email.** Product email uses Resend. Set `RESEND_API_KEY`, optional `EMAIL_FROM`, and `APP_URL`, plus the service-role key (`SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY`) so the server can look up the recipient's address. Without them, notifications stay in-app and `email_status` is `skipped`.
 - **Affiliate webhook.** `POST /api/affiliate/convert` requires `AFFILIATE_WEBHOOK_SECRET`. Unauthenticated ingest also needs `SUPABASE_SERVICE_ROLE_KEY`. Brands can still record conversions while signed in.
 - **Payments.** The payout ledger is real. No Stripe/Razorpay transfer is attempted. Admin marks `owed → approved → processing → paid` with a reference.
 - **Social publish APIs.** Instagram, YouTube, and TikTok are not connected. Creators enter a post URL. Camilot does not claim it published the post.
@@ -64,7 +64,12 @@ npm run typecheck
 npm run lint
 npm run build
 npm run verify
-npm run e2e   # needs the production server on http://127.0.0.1:43123
+npm run e2e   # needs a server on http://127.0.0.1:43123 pointed at a TEST Supabase project
+```
+
+The browser tests create real accounts. They refuse to run unless `NEXT_PUBLIC_SUPABASE_URL` is set to a non-production project in the shell that starts the server and runs the tests, and they generate a new password every run. Admin steps also need `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` for an admin in that test project.
+
+```bash
 ```
 
 ## Admin panel

@@ -1,4 +1,7 @@
 import { chromium } from "playwright"
+import { assertSafeTarget, testPassword } from "./e2e-guard.mjs"
+
+assertSafeTarget()
 
 function adminEmail() {
   const value = process.env.E2E_ADMIN_EMAIL
@@ -34,8 +37,8 @@ const brand = await browser.newPage({ viewport: { width: 390, height: 844 } })
 await brand.goto(`${base}/signup?type=brand`)
 await brand.getByRole("heading", { name: "Create a brand account" }).waitFor()
 await brand.fill('input[name="email"]', brandEmail)
-await brand.fill('input[name="password"]', "test-pass-123")
-await brand.fill('input[name="confirm"]', "test-pass-123")
+await brand.fill('input[name="password"]', testPassword)
+await brand.fill('input[name="confirm"]', testPassword)
 await brand.getByRole("button", { name: "Create brand account" }).click()
 await brand.waitForURL("**/brand/onboarding**", { timeout: 20000 })
 
@@ -69,8 +72,8 @@ const creator = await browser.newPage({ viewport: { width: 1280, height: 800 } }
 await creator.goto(`${base}/signup?type=creator`)
 await creator.getByRole("heading", { name: "Create a creator account" }).waitFor()
 await creator.fill('input[name="email"]', creatorEmail)
-await creator.fill('input[name="password"]', "test-pass-123")
-await creator.fill('input[name="confirm"]', "test-pass-123")
+await creator.fill('input[name="password"]', testPassword)
+await creator.fill('input[name="confirm"]', testPassword)
 await creator.getByRole("button", { name: "Create creator account" }).click()
 await creator.waitForURL("**/creator/onboarding**", { timeout: 20000 })
 await creator.getByLabel("Full name").fill("Ria Kapoor")

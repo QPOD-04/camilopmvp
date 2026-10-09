@@ -1,6 +1,14 @@
+import { timingSafeEqual } from "crypto"
 import { NextResponse } from "next/server"
-import { createSupabaseServer } from "@/lib/supabase/server"
+import { createSupabaseAdmin } from "@/lib/supabase/admin"
 import { recordAffiliateConversion } from "@/lib/product/affiliate"
+
+// Constant-time comparison so the secret cannot be guessed from response timing.
+function sameSecret(given: string | null | undefined, expected: string) {
+  const a = Buffer.from(given ?? "")
+  const b = Buffer.from(expected)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
 
 export async function POST(request: Request) {
   const secret = process.env.AFFILIATE_WEBHOOK_SECRET
@@ -11,7 +19,7 @@ export async function POST(request: Request) {
       { status: 503 }
     )
   }
-  if (header !== secret) {
+  if (!sameSecret(header, secret)) {
     return NextResponse.json({ error: "Invalid webhook secret." }, { status: 401 })
   }
   const body = (await request.json().catch(() => null)) as {
@@ -23,7 +31,8 @@ export async function POST(request: Request) {
   if (!body?.code || !body.kind || !body.idempotencyKey) {
     return NextResponse.json({ error: "code, kind, and idempotencyKey are required." }, { status: 400 })
   }
-  const supabase = await createSupabaseServer()
+  // Webhook calls have no signed-in user; the log is written with the service role.
+  const supabase = createSupabaseAdmin()
   if (supabase) {
     await supabase.from("webhook_events").insert({
       provider: "affiliate",

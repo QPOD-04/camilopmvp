@@ -1,6 +1,6 @@
 import "server-only"
 
-import { campaignEvent, productDb, ProductError, systemEvent, track } from "@/lib/product/core"
+import { campaignEvent, notify, productDb, ProductError, systemEvent, track } from "@/lib/product/core"
 import { assertTransition, type Lifecycle } from "@/lib/product/states"
 
 export async function listAiRuns() {
@@ -95,14 +95,13 @@ export async function processPayout(adminId: string, payoutId: string, status: "
   if (updated.error) throw new ProductError("Could not update the payout.")
   const userId = (existing.data as { user_id?: string } | null)?.user_id
   if (userId) {
-    await supabase.from("notifications").insert({
-      user_id: userId,
+    await notify(supabase, {
+      userId,
       title: `Payout ${status}`,
       body: reference.trim() ? `Reference ${reference.trim()}` : `Your payout is now ${status}.`,
       href: "/creator/performance",
       kind: "payment",
-      email_status: process.env.RESEND_API_KEY ? "queued" : "skipped",
-      dedupe_key: `payout-${payoutId}-${status}`,
+      dedupeKey: `payout-${payoutId}-${status}`,
     })
   }
   await track(supabase, { userId: adminId, role: "admin", name: "payout_approved", entityType: "payout", entityId: payoutId, metadata: { status } })

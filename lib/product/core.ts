@@ -2,6 +2,7 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { createSupabaseServer } from "@/lib/supabase/server"
+import { createSupabaseAdmin } from "@/lib/supabase/admin"
 import type { Lifecycle } from "@/lib/product/states"
 
 export class ProductError extends Error {}
@@ -71,28 +72,53 @@ export async function campaignEvent(
   })
 }
 
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;")
+}
+
+/**
+ * Creates an in-app notification and, when email is configured, emails it.
+ *
+ * The database decides who may be notified (public.can_notify): yourself, or the other
+ * side of a campaign or clipping job you share. Email needs RESEND_API_KEY and the
+ * service-role key, because one account cannot read another account's email address.
+ */
 export async function notify(
   supabase: SupabaseClient,
   input: { userId: string; title: string; body: string; href?: string; kind?: string; dedupeKey?: string }
 ) {
+  const admin = createSupabaseAdmin()
+  const canEmail = Boolean(process.env.RESEND_API_KEY && admin)
+  const dedupeKey = input.dedupeKey ?? `auto-${crypto.randomUUID()}`
   const inserted = await supabase.from("notifications").insert({
     user_id: input.userId,
     title: input.title,
     body: input.body,
     href: input.href ?? "",
     kind: input.kind ?? "info",
-    email_status: process.env.RESEND_API_KEY ? "queued" : "skipped",
-    dedupe_key: input.dedupeKey ?? null,
+    email_status: canEmail ? "queued" : "skipped",
+    dedupe_key: dedupeKey,
   })
-  if (inserted.error && !/duplicate|unique/i.test(inserted.error.message)) {
-    console.error("[notify]", inserted.error.message)
+  if (inserted.error) {
+    // A repeat of the same event is expected and already handled.
+    if (!/duplicate|unique/i.test(inserted.error.message)) {
+      console.error("[notify] could not create notification", inserted.error.message)
+    }
     return
   }
-  if (process.env.RESEND_API_KEY && inserted.data) {
-    try {
-      const user = await supabase.from("users").select("email").eq("id", input.userId).maybeSingle()
-      const email = (user.data as { email?: string } | null)?.email
-      if (!email) return
+  if (!canEmail || !admin) return
+
+  let status: "sent" | "failed" = "failed"
+  try {
+    const user = await admin.from("users").select("email").eq("id", input.userId).maybeSingle()
+    const email = (user.data as { email?: string } | null)?.email
+    if (email) {
+      const link = input.href ? `${process.env.APP_URL ?? ""}${input.href}` : ""
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -103,18 +129,22 @@ export async function notify(
           from: process.env.EMAIL_FROM ?? "Camilot <noreply@camilot.app>",
           to: [email],
           subject: input.title,
-          html: `<p>${input.body}</p>${input.href ? `<p><a href="${process.env.APP_URL ?? ""}${input.href}">Open in Camilot</a></p>` : ""}`,
+          html: `<p>${escapeHtml(input.body)}</p>${link ? `<p><a href="${escapeHtml(link)}">Open in Camilot</a></p>` : ""}`,
         }),
       })
-      await supabase
-        .from("notifications")
-        .update({ email_status: response.ok ? "sent" : "failed" })
-        .eq("user_id", input.userId)
-        .eq("dedupe_key", input.dedupeKey ?? "")
-    } catch (error) {
-      console.error("[email]", error)
+      status = response.ok ? "sent" : "failed"
+      if (!response.ok) console.error("[email] Resend returned", response.status)
+    } else {
+      console.error("[email] no email address for notification recipient")
     }
+  } catch (error) {
+    console.error("[email]", error)
   }
+  await admin
+    .from("notifications")
+    .update({ email_status: status })
+    .eq("user_id", input.userId)
+    .eq("dedupe_key", dedupeKey)
 }
 
 export async function systemEvent(
