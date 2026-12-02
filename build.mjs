@@ -30,7 +30,12 @@ const sampleNote = SITE.sample ? `<p class="note">Statuses, assessments and fore
 const logo = `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="13" r="4" fill="currentColor"/><path d="M13 0v6M13 20v6M0 13h6M20 13h6" stroke="currentColor" stroke-width="2"/></svg>`;
 const NAV = [["/", "Overview"], ["/ledger", "Ledger"], ["/theaters", "Theaters"], ["/briefs", "Briefs"], ["/method", "Method"]];
 
-function page({ url, title, desc, nav, body, script = "" }) {
+const OG = [];
+const ogSlug = url => url === "/" ? "home" : url.slice(1).replace(/\//g, "-");
+function page({ url, title, desc, nav, body, script = "", og = {} }) {
+  const slug = ogSlug(url);
+  if (url !== "/404") OG.push({ slug, kicker: og.kicker || "Camilot", title: og.title || title || "Open-source intelligence on South Asia and the Indian Ocean", sub: og.sub || desc, status: og.status || "" });
+  const ogImg = `${SITE.url}/assets/og/${url === "/404" ? "home" : slug}.png`;
   const full = title ? `${title} | Camilot` : "Camilot | Open-source intelligence on South Asia";
   return `<!DOCTYPE html>
 <html lang="en">
@@ -43,7 +48,13 @@ function page({ url, title, desc, nav, body, script = "" }) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE.url}${url}">
-<meta name="twitter:card" content="summary">
+<meta property="og:site_name" content="Camilot">
+<meta property="og:image" content="${ogImg}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${ogImg}">
+<link rel="canonical" href="${SITE.url}${url}">
 <meta name="theme-color" content="#312e81">
 <link rel="icon" href="/assets/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-icon.png">
@@ -97,7 +108,7 @@ const pages = {};
 const latest = B[0];
 const soon = [...C].filter(x => x.status === "open").sort((a, b) => a.resolves.localeCompare(b.resolves)).slice(0, 4);
 pages["index.html"] = page({
-  url: "/", nav: "/", desc: SITE.description,
+  url: "/", nav: "/", desc: SITE.description, og: { kicker: "Open-source intelligence", title: "South Asia and the Indian Ocean, forecast in public", sub: "Every judgement published as a dated forecast with a probability, then scored." },
   body: `<section><div class="g">
 <div class="hero"><div><h1>Open-source intelligence on South Asia and the Indian Ocean</h1><p class="dek">Six theaters, watched daily. Every judgement is published as a dated forecast with a probability, then scored when it resolves.</p></div>
 <div><p class="lbl">Track record</p><div class="rule">${record}</div></div></div>
@@ -112,7 +123,7 @@ ${sampleNote}
 
 // Ledger
 pages["ledger.html"] = page({
-  url: "/ledger", nav: "/ledger", title: "Ledger", desc: "Every Camilot forecast, with its probability, deadline and result. Never edited.",
+  url: "/ledger", nav: "/ledger", title: "Ledger", desc: "Every Camilot forecast, with its probability, deadline and result. Never edited.", og: { kicker: "The Ledger", title: "Every forecast, dated and scored in public", sub: `${C.length} forecasts · ${C.length - resolved.length} open · Brier score ${brier}` },
   body: `<section><div class="g">
 <div class="hero"><div><h1>The Ledger</h1><p class="dek">Forecasts are logged the day they are made and never edited. Accuracy is the Brier score: 0 is perfect, 0.25 is a coin flip.</p></div><div><p class="lbl">Track record</p><div class="rule">${record}</div></div></div>
 <div class="tabs" role="group" aria-label="Filter by theater"><button class="tab" data-t="all" aria-pressed="true">All</button>${T.map(x => `<button class="tab" data-t="${x.id}" aria-pressed="false">${esc(x.name)}</button>`).join("")}</div>
@@ -132,7 +143,7 @@ ${sampleNote}</div></section>`
 for (const x of T) {
   const fc = C.filter(c => c.theater === x.id);
   pages[`theaters/${x.id}.html`] = page({
-    url: `/theaters/${x.id}`, nav: "/theaters", title: x.name, desc: `${x.name}: ${SL[x.status]}. ${x.sub}. Camilot theater file.`,
+    url: `/theaters/${x.id}`, nav: "/theaters", title: x.name, desc: `${x.name}: ${SL[x.status]}. ${x.sub}. Camilot theater file.`, og: { kicker: "Theater file", title: x.name, sub: x.sub, status: x.status },
     body: `<section><div class="g">
 <p class="crumb"><a href="/theaters">Theaters</a> / ${esc(x.name)}</p>
 <h1>${esc(x.name)}</h1><p class="dek">${esc(x.sub)}</p>
@@ -157,7 +168,7 @@ ${sampleNote}</div></section>`
 for (const b of B) {
   const fc = C.filter(c => (b.forecasts || []).includes(c.id));
   pages[`briefs/${b.id}.html`] = page({
-    url: `/briefs/${b.id}`, nav: "/briefs", title: `Brief ${b.id}: ${b.title}`, desc: b.bottomLine,
+    url: `/briefs/${b.id}`, nav: "/briefs", title: `Brief ${b.id}: ${b.title}`, desc: b.bottomLine, og: { kicker: `Brief ${b.id} · ${fd(b.date)}`, title: b.title, sub: b.bottomLine },
     body: `<section><div class="g">
 <p class="crumb"><a href="/briefs">Briefs</a> / Brief ${esc(b.id)}</p><h1>${esc(b.title)}</h1>
 <div class="art"><div class="meta"><b>Brief ${esc(b.id)}</b>${fd(b.date)}<br>Confidence: ${esc(b.confidence)}</div>
@@ -170,7 +181,7 @@ ${fc.length ? `<section><div class="g"><h2>Forecasts in this brief</h2>${table(f
 // Method
 const WEP = [["Almost no chance", 1, 5], ["Very unlikely", 5, 20], ["Unlikely", 20, 45], ["Roughly even", 45, 55], ["Likely", 55, 80], ["Very likely", 80, 95], ["Almost certain", 95, 99]];
 pages["method.html"] = page({
-  url: "/method", nav: "/method", title: "Method", desc: "How Camilot grades sources, words its probabilities, scores forecasts and logs corrections.",
+  url: "/method", nav: "/method", title: "Method", desc: "How Camilot grades sources, words its probabilities, scores forecasts and logs corrections.", og: { kicker: "Method", title: "How Camilot grades sources and scores forecasts" },
   body: `<section><div class="g"><h1>Method</h1><p class="dek">How sources are graded, what the probability words mean, how forecasts are scored, and every correction ever made.</p></div></section>
 <section><div class="g"><h2>Probability words</h2><p class="dek s">Each word is fixed to a range, so "likely" means the same thing every time.</p>
 <div class="ruler">${WEP.map(([w, a, b]) => `<div style="left:${a}%;width:${b - a}%" title="${esc(w)}">${b - a >= 10 ? esc(w) : ""}</div>`).join("")}</div>
@@ -207,4 +218,12 @@ for (const [f, html] of Object.entries(pages)) {
   fs.writeFileSync(p, html);
 }
 fs.cpSync("assets", "dist/assets", { recursive: true });
+// sitemap, robots, preview-image list
+const today = new Date().toISOString().slice(0, 10);
+const urls = Object.keys(pages).filter(f => f !== "404.html").map(f => f === "index.html" ? "/" : "/" + f.replace(/\.html$/, ""));
+fs.writeFileSync("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE.url}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+fs.writeFileSync("dist/robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
+fs.writeFileSync("og-cards.json", JSON.stringify(OG, null, 1));
+const missing = OG.filter(o => !fs.existsSync(`assets/og/${o.slug}.png`)).map(o => o.slug);
+if (missing.length) console.log("Preview images missing for: " + missing.join(", ") + "  (run: python3 og.py)");
 console.log(`Built ${Object.keys(pages).length} pages`);
