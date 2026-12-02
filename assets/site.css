@@ -84,6 +84,8 @@ td{padding:14px 14px 14px 0;border-bottom:1px solid var(--rule);vertical-align:t
 td.n,td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
 td.n{color:var(--mute)}
 td.f{font-weight:500;min-width:14em}
+.cr{display:block;font-weight:400;font-size:13px;line-height:1.45;color:var(--mute);margin-top:4px}
+tr:target td{background:var(--tint)}
 td a{color:inherit}
 .pb{display:flex;align-items:center;gap:10px}
 .pb span{font-weight:600;font-variant-numeric:tabular-nums;width:2.6em;text-align:right}
