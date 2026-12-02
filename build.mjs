@@ -43,19 +43,23 @@ function page({ url, title, desc, nav, body, script = "" }) {
 <meta property="og:url" content="${SITE.url}${url}">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#312e81">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/icon.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header class="mast"><div class="g">
-<a class="word" href="/">${logo}Camilot</a>
+<a class="word" href="/" aria-label="Camilot home"><img class="lg-d" src="/assets/camilot-logo.png" alt="Camilot" width="127" height="32"><img class="lg-l" src="/assets/camilot-logo-light.png" alt="Camilot" width="127" height="32"></a>
 <nav aria-label="Main">${NAV.map(([h, l]) => `<a href="${h}"${nav === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
+<button class="tt" type="button" aria-label="Switch between light and dark mode" title="Light / dark mode"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </div></header>
 <main>${body}</main>
 <footer><div class="g"><span>Camilot. Open sources. Public forecasts. Every miss recorded.</span><span>${SITE.x ? `<a href="${esc(SITE.x)}">Follow on X</a>` : ""}</span></div></footer>
+<script>{const r=document.documentElement,b=document.querySelector(".tt"),cur=()=>r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");b.addEventListener("click",()=>{const n=cur()==="dark"?"light":"dark";r.dataset.theme=n;try{localStorage.setItem("theme",n)}catch(e){}})}</script>
 ${script}
 </body>
 </html>`;
