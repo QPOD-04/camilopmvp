@@ -9,6 +9,8 @@ const T = R("data/theaters.json");
 const C = R("data/forecasts.json");
 const K = R("data/corrections.json");
 const MAP = R("data/map.json");
+const PRIV = R("data/privacy.json");
+const TERMS = R("data/terms.json");
 const B = fs.readdirSync("data/briefs").filter(f => f.endsWith(".json")).map(f => R("data/briefs/" + f)).sort((a, b) => b.id.localeCompare(a.id));
 
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -50,6 +52,9 @@ function page({ url, title, desc, nav, body, script = "" }) {
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css">
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+${SITE.googleVerification ? `<meta name="google-site-verification" content="${esc(SITE.googleVerification)}">` : ""}
+${SITE.gtm ? `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:"denied",wait_for_update:500});try{if(localStorage.getItem("consent")==="granted")gtag("consent","update",{ad_storage:"granted",ad_user_data:"granted",ad_personalization:"granted",analytics_storage:"granted"})}catch(e){}</script>
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({"gtm.start":new Date().getTime(),event:"gtm.js"});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!="dataLayer"?"&l="+l:"";j.async=true;j.src="https://www.googletagmanager.com/gtm.js?id="+i+dl;f.parentNode.insertBefore(j,f)})(window,document,"script","dataLayer","${esc(SITE.gtm)}");</script>` : ""}
 </head>
 <body>
 <header class="mast"><div class="g">
@@ -58,7 +63,9 @@ function page({ url, title, desc, nav, body, script = "" }) {
 <button class="tt" type="button" aria-label="Switch between light and dark mode" title="Light / dark mode"><svg class="moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg><svg class="sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </div></header>
 <main>${body}</main>
-<footer><div class="g"><span>Camilot. Open sources. Public forecasts. Every miss recorded.</span><span>${SITE.x ? `<a href="${esc(SITE.x)}">Follow on X</a>` : ""}</span></div></footer>
+<footer><div class="g"><span>Camilot. Open sources. Public forecasts. Every miss recorded.</span><span class="fl"><a href="/privacy">Privacy</a><a href="/terms">Terms</a>${SITE.gtm ? `<button type="button" class="cs-open">Cookie settings</button>` : ""}<a href="mailto:${esc(SITE.contact)}">${esc(SITE.contact)}</a>${SITE.x ? `<a href="${esc(SITE.x)}">Follow on X</a>` : ""}</span></div></footer>
+${SITE.gtm ? `<div class="cs" id="cs" role="dialog" aria-labelledby="cs-h" hidden><div class="g"><div><p id="cs-h"><b>Cookies</b></p><p>We use Google Analytics and Google Ads cookies to understand readers and measure our ads, only if you accept. <a href="/privacy">Privacy Policy</a></p></div><div class="cs-b"><button type="button" data-c="denied">Reject</button><button type="button" data-c="granted" class="pri">Accept</button></div></div></div>
+<script>{const c=document.getElementById("cs"),get=()=>{try{return localStorage.getItem("consent")}catch(e){return null}};if(!get())c.hidden=false;c.addEventListener("click",e=>{const b=e.target.closest("button[data-c]");if(!b)return;const v=b.dataset.c;try{localStorage.setItem("consent",v)}catch(e){}if(window.gtag)gtag("consent","update",{ad_storage:v,ad_user_data:v,ad_personalization:v,analytics_storage:v});c.hidden=true});for(const o of document.querySelectorAll(".cs-open"))o.addEventListener("click",()=>{c.hidden=false;c.querySelector(".pri").focus()})}</script>` : ""}
 <script>{const r=document.documentElement,b=document.querySelector(".tt"),cur=()=>r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");b.addEventListener("click",()=>{const n=cur()==="dark"?"light":"dark";r.dataset.theme=n;try{localStorage.setItem("theme",n)}catch(e){}})}</script>
 ${script}
 </body>
@@ -181,6 +188,14 @@ pages["method.html"] = page({
 ${K.length ? `<div class="scroll"><table><thead><tr><th>Date</th><th>Page</th><th>What changed</th></tr></thead><tbody>${K.map(k => `<tr><td class="d">${fd(k.date)}</td><td>${esc(k.page)}</td><td>${esc(k.change)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">No corrections to date.</div>`}
 </div></section>`
 });
+
+// Legal pages
+const legal = (doc, url) => page({ url, title: doc.title, desc: doc.intro, body: `<section><div class="g legal"><h1>${esc(doc.title)}</h1><p class="crumb" style="margin-top:12px">Last updated ${fd(doc.updated)}</p><p class="dek">${esc(doc.intro)}</p>
+${doc.sections.map(s => `<h2>${esc(s.h)}</h2>${(s.p || []).map(t => `<p>${link(t)}</p>`).join("")}${s.list ? `<ul>${s.list.map(t => `<li>${link(t)}</li>`).join("")}</ul>` : ""}${(s.after || []).map(t => `<p>${link(t)}</p>`).join("")}`).join("")}
+</div></section>` });
+const link = t => esc(t).replace(/contact@camilot\.app/g, '<a href="mailto:contact@camilot.app">contact@camilot.app</a>').replace(/\b((?:policies|adssettings|tools)\.google\.com(?:\/[\w/.-]*[\w/])?)/g, '<a href="https://$1">$1</a>').replace("Privacy Policy.", '<a href="/privacy">Privacy Policy</a>.').replace("Method page", '<a href="/method">Method page</a>');
+pages["privacy.html"] = legal(PRIV, "/privacy");
+pages["terms.html"] = legal(TERMS, "/terms");
 
 pages["404.html"] = page({ url: "/404", title: "Not found", desc: SITE.description, body: `<section><div class="g"><h1>Page not found</h1><p class="dek">That page does not exist. Try the <a href="/">overview</a> or the <a href="/ledger">Ledger</a>.</p></div></section>` });
 
